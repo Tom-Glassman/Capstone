@@ -1,0 +1,24 @@
+{
+    "configurations": [
+        {
+            "name": "Win32",
+            "includePath": [
+                "${workspaceFolder}/**",
+                "C:/Users/alexa/.platformio/packages/framework-arduino-avr/cores/arduino",
+                "C:/Users/alexa/.platformio/packages/toolchain-atmelavr/avr/include",
+                "C:/Users/alexa/.platformio/packages/framework-arduino-avr/variants/leonardo"
+            ],
+            "defines": [
+                "_DEBUG",
+                "UNICODE",
+                "_UNICODE"
+            ],
+            "windowsSdkVersion": "10.0.22621.0",
+            "compilerPath": "cl.exe",
+            "cStandard": "c17",
+            "cppStandard": "c++17",
+            "intelliSenseMode": "windows-msvc-x64"
+        }
+    ],
+    "version": 4
+}
