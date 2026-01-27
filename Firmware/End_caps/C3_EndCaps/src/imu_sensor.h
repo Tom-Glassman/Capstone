@@ -119,7 +119,7 @@ class IMUSensor
 {
     public:
         // Constructor: optionally specify I2C address (default: SA0 low)
-        explicit IMUSensor(uint8_t i2c_addr = ISM330IS_Addr::SA0_LOW);
+        IMUSensor(uint8_t i2c_addr = ISM330IS_Addr::SA0_LOW);
         ~IMUSensor();
 
         // Initialization
