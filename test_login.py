@@ -1,7 +1,7 @@
 import requests
 
 # Login to get token
-url = "http://localhost:8000/auth/token"
+url = "http://3.141.167.32:8000/auth/token"
 data = {
     "username": "testuser",
     "password": "testpass123"

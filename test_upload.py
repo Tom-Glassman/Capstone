@@ -1,7 +1,7 @@
 import requests
 
 # First, login to get token
-login_url = "http://localhost:8000/auth/token"
+login_url = "http://3.141.167.32:8000/auth/token"
 login_data = {
     "username": "testuser",
     "password": "testpass123"
@@ -11,7 +11,7 @@ login_response = requests.post(login_url, json=login_data)
 token = login_response.json()["access_token"]
 
 # Now test the protected upload endpoint
-upload_url = "http://localhost:8000/api/upload"
+upload_url = "http://3.141.167.32:8000/api/upload"
 headers = {
     "Authorization": f"Bearer {token}"
 }

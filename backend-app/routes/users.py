@@ -1,6 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from app import schemas, models, database, auth
+import schemas
+import models
+import database
+import auth
 from sqlalchemy.exc import IntegrityError
 import traceback
 

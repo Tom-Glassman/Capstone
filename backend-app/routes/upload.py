@@ -1,6 +1,9 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
-from app import models, schemas, database, auth
+import models
+import schemas
+import database
+import auth
 
 router = APIRouter()
 
@@ -13,7 +16,7 @@ def upload_session(
     db_session = models.SessionData(
         user_id=current_user.id,
         barbell_motion=session.barbell_motion,
-        emg_signals=None
+        emg_signals=session.emg_signals
     )
     db.add(db_session)
     db.commit()

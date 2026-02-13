@@ -3,7 +3,9 @@ from jose import JWTError, jwt
 import bcrypt
 from fastapi import Depends, HTTPException
 from sqlalchemy.orm import Session
-from app import schemas, models, database
+import schemas
+import models
+import database
 from fastapi.security import OAuth2PasswordBearer
 import os
 

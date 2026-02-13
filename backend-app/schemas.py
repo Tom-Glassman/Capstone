@@ -1,22 +1,22 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from typing import Optional
 from datetime import datetime
 
 class SessionCreate(BaseModel):
-    barbell_motion: Optional[dict]
-    emg_signals: Optional[dict]
+    barbell_motion: Optional[dict]=None
+    emg_signals: Optional[dict]=None
 
 
 class SessionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     user_id: int
     timestamp: datetime
-    barbell_motion: Optional[dict]
-    emg_signals: Optional[dict]
+    barbell_motion: Optional[dict]=None
+    emg_signals: Optional[dict]=None
 
-    class Config:
-        orm_mode = True
-# User Schemas 
+# User Schemas
 
 class UserCreate(BaseModel):
     username: str
@@ -24,12 +24,10 @@ class UserCreate(BaseModel):
 
 
 class UserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     username: str
-
-    class Config:
-        orm_mode = True
-
 
 # Auth Schemas
 
