@@ -2,7 +2,7 @@
 #include "config.h"
 #include <Wire.h>
 #include <math.h>
-
+#include <Arduino.h>
 
 #define REG_CTRL1_XL   0x10  // Accel control
 #define REG_CTRL2_G    0x11  // Gyro control
@@ -42,6 +42,7 @@ static void i2c_read_bytes(uint8_t reg, uint8_t *buf, uint8_t len)
     Wire.write(reg);
     Wire.endTransmission(false);
     Wire.requestFrom((uint8_t)IMU_ADDR, len);
+
     for (uint8_t i = 0; i < len; i++) 
     {
         buf[i] = Wire.read();

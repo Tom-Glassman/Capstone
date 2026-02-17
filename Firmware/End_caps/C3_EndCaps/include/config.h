@@ -8,19 +8,19 @@
 #define CAP_ID 1
 
 // --- I2C Pins (for ISM330IS) --- (Values to be filled later)
-#define I2C_SDA_PIN 00  // IO1
-#define I2C_SCL_PIN 00  // IO8
-#define I2C_FREQ 00
+#define I2C_SDA_PIN 21  // IO1
+#define I2C_SCL_PIN 22  // IO8
+#define I2C_FREQ 400000
 
 // --- IMU Config --- (Values to be filled later)
-#define IMU_ADDR 0x00 
-#define IMU_SAMPLE_RATE_HZ 000
+#define IMU_ADDR 0x6B
+#define IMU_SAMPLE_RATE_HZ 208
 
 // --- BLE Config ---
 #define BLE_DEVICE_NAME "BarCap" // Will append CAP_ID
-#define DATA_SERVICE_UUID ""
-#define DATA_CHAR_UUID    ""
-#define CMD_CHAR_UUID     ""
+#define DATA_SERVICE_UUID "cf219075-3e0d-4c65-8ff9-09ffaee37b8d"
+#define DATA_CHAR_UUID    "3098bc29-907d-4bdd-87f0-f2860b41432c"
+#define CMD_CHAR_UUID     "d986cd1e-8b2e-46b4-96ec-cef556c190e0"
 
 // --- Command Bit Fields ---
 // Command byte: [7] unused | [6:4] device | [3:0] command

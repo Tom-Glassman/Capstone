@@ -11,15 +11,15 @@ static CmdCallback cmd_callback = nullptr;
 // Connection callbacks
 class ServerCallbacks : public NimBLEServerCallbacks 
 {
-    void onConnect(NimBLEServer *s, NimBLEConnInfo &info) override 
+    void onConnect(NimBLEServer *s) override 
     {
         connected = true;
         Serial.println("BLE: Client connected");
     }
-    void onDisconnect(NimBLEServer *s, NimBLEConnInfo &info, int reason) override 
+    void onDisconnect(NimBLEServer *s) override 
     {
         connected = false;
-        Serial.printf("BLE: Client disconnected (reason: %d)\n", reason);
+        Serial.println("BLE: Client disconnected");
         NimBLEDevice::startAdvertising();
     }
 };
@@ -27,7 +27,7 @@ class ServerCallbacks : public NimBLEServerCallbacks
 // Command write callback
 class CmdCharCallbacks : public NimBLECharacteristicCallbacks 
 {
-    void onWrite(NimBLECharacteristic *pChar, NimBLEConnInfo &info) override 
+    void onWrite(NimBLECharacteristic *pChar) override 
     {
         std::string val = pChar->getValue();
         if (val.length() >= 1 && cmd_callback) 
@@ -42,7 +42,6 @@ bool ble_init(CmdCallback on_command)
 {
     cmd_callback = on_command;
 
-    // Build device name with cap ID
     char name[16];
     snprintf(name, sizeof(name), "%s_%d", BLE_DEVICE_NAME, CAP_ID);
 
@@ -50,27 +49,27 @@ bool ble_init(CmdCallback on_command)
     NimBLEDevice::setPower(ESP_PWR_LVL_P9);
 
     pServer = NimBLEDevice::createServer();
+    if (!pServer) { Serial.println("BLE: Server creation failed!"); return false; }
     pServer->setCallbacks(new ServerCallbacks());
 
-    // Create service
     NimBLEService *pService = pServer->createService(DATA_SERVICE_UUID);
+    if (!pService) { Serial.println("BLE: Service creation failed!"); return false; }
 
-    // Data characteristic - Main Unit reads/gets notified
     pDataChar = pService->createCharacteristic(
         DATA_CHAR_UUID,
         NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::NOTIFY
     );
+    if (!pDataChar) { Serial.println("BLE: Data char creation failed!"); return false; }
 
-    // Command characteristic - Main Unit writes commands
     pCmdChar = pService->createCharacteristic(
         CMD_CHAR_UUID,
         NIMBLE_PROPERTY::WRITE
     );
+    if (!pCmdChar) { Serial.println("BLE: Cmd char creation failed!"); return false; }
     pCmdChar->setCallbacks(new CmdCharCallbacks());
 
     pService->start();
 
-    // Start advertising
     NimBLEAdvertising *pAdv = NimBLEDevice::getAdvertising();
     pAdv->addServiceUUID(DATA_SERVICE_UUID);
     pAdv->start();
