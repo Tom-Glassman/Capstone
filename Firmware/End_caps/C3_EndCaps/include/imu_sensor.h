@@ -9,7 +9,7 @@ struct ImuData
     int16_t accel_x;  // raw accel
     int16_t accel_y;
     int16_t accel_z;
-    int16_t gyro_x;   // raw gyro (unused for now but read anyway)
+    int16_t gyro_x;   // raw gyro
     int16_t gyro_y;
     int16_t gyro_z;
 };
@@ -17,9 +17,13 @@ struct ImuData
 // Processed values for the data packet
 struct ProcessedImu 
 {
-    int16_t bar_tilt;        // tilt from starting position (radians * 1000)
-    int16_t vert_accel;      // vertical acceleration (m/s^2 * 100)
-    int16_t horiz_accel;     // horizontal acceleration (m/s^2 * 100)
+    int16_t bar_tilt;    // tilt from starting position (radians * 1000)
+    int16_t accel_x;     // m/s^2 * 100
+    int16_t accel_y;     // m/s^2 * 100
+    int16_t accel_z;     // m/s^2 * 100
+    int16_t gyro_x;      // rad/s * 1000
+    int16_t gyro_y;      // rad/s * 1000
+    int16_t gyro_z;      // rad/s * 1000
 };
 
 bool imu_init();

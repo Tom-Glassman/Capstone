@@ -16,6 +16,10 @@
 #define ACCEL_SENSITIVITY 0.000122f  // g per LSB
 #define G_TO_MS2 9.81f
 
+// Sensitivity: ±500 dps range -> 17.50 mdps/LSB
+#define GYRO_SENSITIVITY 0.01750f  // dps per LSB
+#define DPS_TO_RADS 0.017453f      // pi/180
+
 static float initial_pitch = 0.0f;
 static bool calibrated = false;
 
@@ -69,7 +73,7 @@ bool imu_init()
     // CTRL1_XL = 0x58 -> ODR=208Hz(0101), FS=±4g(10), LPF2_XL_EN=0
     i2c_write_reg(REG_CTRL1_XL, 0x58);
 
-    // Gyro: 208 Hz, ±500 dps (for future use)
+    // Gyro: 208 Hz, ±500 dps
     // CTRL2_G = 0x54 -> ODR=208Hz(0101), FS=500dps(01)
     i2c_write_reg(REG_CTRL2_G, 0x54);
 
@@ -84,7 +88,7 @@ bool imu_read(ImuData &data)
     uint8_t buf[12];
     i2c_read_bytes(REG_OUTX_L_G, buf, 12);
 
-    // Gyro (not used yet but captured)
+    // Gyro
     data.gyro_x = (int16_t)(buf[1] << 8 | buf[0]);
     data.gyro_y = (int16_t)(buf[3] << 8 | buf[2]);
     data.gyro_z = (int16_t)(buf[5] << 8 | buf[4]);
@@ -118,15 +122,24 @@ ProcessedImu imu_process(const ImuData &data)
     float ay = data.accel_y * ACCEL_SENSITIVITY * G_TO_MS2;
     float az = data.accel_z * ACCEL_SENSITIVITY * G_TO_MS2;
 
+    float gx = data.gyro_x * GYRO_SENSITIVITY * DPS_TO_RADS;
+    float gy = data.gyro_y * GYRO_SENSITIVITY * DPS_TO_RADS;
+    float gz = data.gyro_z * GYRO_SENSITIVITY * DPS_TO_RADS;
+
+    // Tilt: pitch angle relative to initial calibration
     float pitch = atan2f(ax, az);
     float tilt = calibrated ? (pitch - initial_pitch) : pitch;
     out.bar_tilt = (int16_t)(tilt * 1000);  // radians * 1000
 
-    // Vertical accel (Z-axis minus gravity)
-    out.vert_accel = (int16_t)((az - G_TO_MS2) * 100);  // m/s^2 * 100
+    // Accelerations in m/s^2 * 100
+    out.accel_x = (int16_t)(ax * 100);
+    out.accel_y = (int16_t)(ay * 100);
+    out.accel_z = (int16_t)(az * 100);
 
-    // Horizontal accel (Y-axis, along bar length)
-    out.horiz_accel = (int16_t)(ay * 100);  // m/s^2 * 100
+    // Angular velocities in rad/s * 1000
+    out.gyro_x = (int16_t)(gx * 1000);
+    out.gyro_y = (int16_t)(gy * 1000);
+    out.gyro_z = (int16_t)(gz * 1000);
 
     return out;
 }

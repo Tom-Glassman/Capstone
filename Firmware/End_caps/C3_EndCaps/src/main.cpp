@@ -159,22 +159,23 @@
 
 
 #include <Arduino.h>
-#include "config.h"
 #include "imu_sensor.h"
 
 void setup() 
 {
     Serial.begin(115200);
     delay(1000);
-    Serial.println("=== IMU Debug ===");
+    Serial.println("\n=== IMU Read Test (Full 6-Axis) ===");
 
     if (!imu_init()) 
     {
         Serial.println("ERROR: IMU init failed!");
-        while (true) delay(1000);
+        while (true) { delay(1000); }
     }
 
-    Serial.println("IMU init OK. Reading...\n");
+    imu_calibrate();
+
+    Serial.println("Reading IMU at ~10 Hz");
 }
 
 void loop() 
@@ -182,9 +183,11 @@ void loop()
     ImuData raw;
     if (imu_read(raw)) 
     {
-        ProcessedImu processed = imu_process(raw);
-        Serial.printf("tilt=%6d  vert=%6d  horiz=%6d\n",
-            processed.bar_tilt, processed.vert_accel, processed.horiz_accel);
+        ProcessedImu data = imu_process(raw);
+        Serial.printf("tilt=%d | ax=%d, ay=%d, az=%d | gx=%d, gy=%d, gz=%d\n",
+            data.bar_tilt,
+            data.accel_x, data.accel_y, data.accel_z,
+            data.gyro_x, data.gyro_y, data.gyro_z);
     }
-    delay(100); // ~20Hz display rate, easy to read
+    delay(100);
 }
