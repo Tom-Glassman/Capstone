@@ -14,15 +14,12 @@ import {useAuth} from "@/context/AuthContext";
 
 
 
+
 const Index = () => {
     const [ showCapConnection, setShowCapConnection ] = useState(false)
     const [ showVestConnection, setShowVestConnection ] = useState(false)
     const [ showUserGuide, setShowUserGuide ] = useState(false)
     const [ showFittingInstructions, setShowFittingInstructions ] = useState(false)
-
-    // Using Routing
-    const [ showSettings, setShowSettings ] = useState(false)
-    const [ myInfo, setMyInfo ] = useState(false)
 
     // Using Routing / Need to use Dev Build
     const [ connectToAppleHealth, setConnectToAppleHealth ] = useState(false)
@@ -33,6 +30,40 @@ const Index = () => {
         leftCap: false,
         rightCap: false,
     })
+
+    function ConnectionMessage() {
+        if (!(connectedStatus.vest && connectedStatus.leftCap && connectedStatus.rightCap)) {
+            return (
+                <View>
+                    <Text style = {[styles.modalTitleSmall, {marginTop: 20}]}>Connecting to RepSense Devices</Text>
+                    <View style = {{
+                        backgroundColor: '#FAFAFC',
+                        height: 100,
+                        width: '90%',
+                        justifyContent: 'space-evenly',
+                        paddingLeft: 20,
+                        alignSelf: 'center',
+                        marginTop: 10
+                    }}>
+                        <Text style = {styles.connectionPendingMessage}>
+                            1.  Make sure devices are charged
+                        </Text>
+                        <Text style = {styles.connectionPendingMessage}>
+                            2.  Hold your phone near the wearable unit
+                        </Text>
+
+                    </View>
+                </View>
+                )
+        } else {
+            return(
+                <View>
+                    <Text style = {[styles.modalTitleSmall, {marginTop: 20}]}>Devices Connected</Text>
+                </View>
+                )
+        }
+    }
+
 
     const { logout } = useAuth();
 
@@ -59,6 +90,7 @@ const Index = () => {
                 <Text style={styles.sectionHeader}>
                     MY REPSENSE
                 </Text>
+
                 {/*Cap Connection Button*/}
                 <Pressable
                     style = {styles.connectionButton}
@@ -66,39 +98,40 @@ const Index = () => {
                 >
                     <Text style = {styles.connectionStatus}>
                         <Ionicons
-                            name = {(connectedStatus.leftCap && connectedStatus.rightCap) ? "checkmark-circle" : "close-circle"}
+                            name = {(connectedStatus.leftCap && connectedStatus.rightCap && connectedStatus.vest) ? "checkmark-circle" : "close-circle"}
                             size = {30}
-                            color = {(connectedStatus.leftCap && connectedStatus.rightCap) ? "#22C55E" : "#EF4444"}
+                            color = {(connectedStatus.leftCap && connectedStatus.rightCap && connectedStatus.vest) ? "#22C55E" : "#EF4444"}
                         />
                     </Text>
                     <Text style = {styles.buttonName}>
-                        Barbell Caps
+                        RepSense Devices
                     </Text>
                     <Text style = {styles.icon}>
-                        <MaterialCommunityIcons name = "bottle-tonic-outline"
+                        <MaterialCommunityIcons name = "bluetooth-connect"
                                                 size = {35}
                         />
                     </Text>
                 </Pressable>
-                {/* Vest Connection Button*/}
-                <Pressable style = {styles.connectionButton}
-                           onPress={() => setShowVestConnection(true)}>
-                    <Text style = {styles.connectionStatus}>
-                        <Ionicons
-                            name = {connectedStatus.vest ? "checkmark-circle" : "close-circle"}
-                            size = {30}
-                            color = {connectedStatus.vest ? "#22C55E" : "#EF4444"}
-                        />
-                    </Text>
-                    <Text style = {styles.buttonName}>
-                        Vest
-                    </Text>
-                    <Text style = {styles.icon}>
-                        <FontAwesome5 name = "vest-patches"
-                                      size = {35}
-                        />
-                    </Text>
-                </Pressable>
+
+                {/*/!* Vest Connection Button*!/*/}
+                {/*<Pressable style = {styles.connectionButton}*/}
+                {/*           onPress={() => setShowVestConnection(true)}>*/}
+                {/*    <Text style = {styles.connectionStatus}>*/}
+                {/*        <Ionicons*/}
+                {/*            name = {connectedStatus.vest ? "checkmark-circle" : "close-circle"}*/}
+                {/*            size = {30}*/}
+                {/*            color = {connectedStatus.vest ? "#22C55E" : "#EF4444"}*/}
+                {/*        />*/}
+                {/*    </Text>*/}
+                {/*    <Text style = {styles.buttonName}>*/}
+                {/*        Vest*/}
+                {/*    </Text>*/}
+                {/*    <Text style = {styles.icon}>*/}
+                {/*        <FontAwesome5 name = "vest-patches"*/}
+                {/*                      size = {35}*/}
+                {/*        />*/}
+                {/*    </Text>*/}
+                {/*</Pressable>*/}
 
                 {/* Help & Support Header*/}
                 <Text
@@ -248,62 +281,98 @@ const Index = () => {
                             </Text>
                         </Pressable>
                         <Text style = {styles.modalTitle}>
-                            My RepSense Caps
-                        </Text>
-                    </View>
-                </View>
-            </Modal>
-
-            {/*Vest Modal*/}
-            <Modal
-                visible = {showVestConnection}
-                animationType = "slide"
-                presentationStyle="formSheet"
-                onRequestClose = {() => setShowVestConnection(false)}
-                allowSwipeDismissal = {true}
-            >
-                <View style = {styles.modalContainer}>
-                    <View style = {styles.modalHeader}>
-                        <Pressable
-                            onPress = {() => setShowVestConnection(false)}
-                        >
-                            <Text style = {{
-                                marginLeft: 15,
-                                fontSize: 17,
-                                marginTop: 25,
-                                color: "#494C65"
-                            }}>
-                                Close
-                            </Text>
-                        </Pressable>
-                        <Text style = {styles.modalTitle}>
-                            My RepSense Vest
+                            RepSense Devices
                         </Text>
                     </View>
                     <ScrollView
-                        className = "flex-1"
-                        showsVerticalScrollIndicator={false}
-                        contentContainerStyle={{
-                            minHeight : "100%",
-                            paddingBottom: 10
-                        }}
-                    >
-                        <View style = {{alignItems: 'center'}}>
-                            <Image
-                                style = {styles.connectionImage}
-                                source = {require('../../../assets/images/Vest.png')}
-                            />
+                        showsVerticalScrollIndicator={true}
+                        contentContainerStyle = {{
+                            minHeight: "100%",
+                            paddingBottom: 10,
+                        }}>
+                        <View>
+                            <View style = {styles.deviceConnection}>
+                                <Text style = {styles.modalTitleSmall}>RepSense Wearable Unit</Text>
+                                <Image
+                                    style = {[styles.connectionImage, {marginTop: 30}]}
+                                    source = {require('../../../assets/images/Vest.png')} />
+                            </View>
+                            <View style = {styles.deviceConnection}>
+                                <Text style = {styles.modalTitleSmall}>RepSense Cap Units</Text>
+                                <View
+                                    style = {{flexDirection: 'row', justifyContent: 'space-evenly', width: '100%'}}
+                                >
+                                    <Image
+                                        style = {[styles.connectionImage, {marginTop: 30}]}
+                                        source = {require('../../../assets/images/CapVector.png')} />
+                                    <Image
+                                        style = {[styles.connectionImage, {marginTop: 30}]}
+                                        source = {require('../../../assets/images/CapVector.png')} />
+                                </View>
+                            </View>
                         </View>
+                        <ConnectionMessage />
                         <Pressable
-                            style = {styles.connectButton}
                             onPress = {() => setConnectedStatus(
-                                prev => ({...prev, vest: !prev.vest}))}
+                                prev => ({...prev, vest: !prev.vest, leftCap: !prev.leftCap, rightCap: !prev.rightCap }),)}
                         >
-                            <Text> Connect to Vest</Text>
+                            <View style = {styles.connectButton}></View>
                         </Pressable>
+
                     </ScrollView>
                 </View>
             </Modal>
+
+            {/*/!*Vest Modal*!/*/}
+            {/*<Modal*/}
+            {/*    visible = {showVestConnection}*/}
+            {/*    animationType = "slide"*/}
+            {/*    presentationStyle="formSheet"*/}
+            {/*    onRequestClose = {() => setShowVestConnection(false)}*/}
+            {/*    allowSwipeDismissal = {true}*/}
+            {/*>*/}
+            {/*    <View style = {styles.modalContainer}>*/}
+            {/*        <View style = {styles.modalHeader}>*/}
+            {/*            <Pressable*/}
+            {/*                onPress = {() => setShowVestConnection(false)}*/}
+            {/*            >*/}
+            {/*                <Text style = {{*/}
+            {/*                    marginLeft: 15,*/}
+            {/*                    fontSize: 17,*/}
+            {/*                    marginTop: 25,*/}
+            {/*                    color: "#494C65"*/}
+            {/*                }}>*/}
+            {/*                    Close*/}
+            {/*                </Text>*/}
+            {/*            </Pressable>*/}
+            {/*            <Text style = {styles.modalTitle}>*/}
+            {/*                My RepSense Vest*/}
+            {/*            </Text>*/}
+            {/*        </View>*/}
+            {/*        <ScrollView*/}
+            {/*            className = "flex-1"*/}
+            {/*            showsVerticalScrollIndicator={false}*/}
+            {/*            contentContainerStyle={{*/}
+            {/*                minHeight : "100%",*/}
+            {/*                paddingBottom: 10*/}
+            {/*            }}*/}
+            {/*        >*/}
+            {/*            <View style = {{alignItems: 'center'}}>*/}
+            {/*                <Image*/}
+            {/*                    style = {styles.connectionImage}*/}
+            {/*                    source = {require('../../../assets/images/Vest.png')}*/}
+            {/*                />*/}
+            {/*            </View>*/}
+            {/*            <Pressable*/}
+            {/*                style = {styles.connectButton}*/}
+            {/*                onPress = {() => setConnectedStatus(*/}
+            {/*                    prev => ({...prev, vest: !prev.vest}))}*/}
+            {/*            >*/}
+            {/*                <Text> Connect to Vest</Text>*/}
+            {/*            </Pressable>*/}
+            {/*        </ScrollView>*/}
+            {/*    </View>*/}
+            {/*</Modal>*/}
 
             {/* User Guide Modal*/}
             <Modal
@@ -554,5 +623,17 @@ const styles= StyleSheet.create ({
         fontWeight: 'bold',
         fontFamily: 'Avenir',
         color: "#121F38",
+    },
+    deviceConnection: {
+        alignItems: 'center',
+        justifyContent: 'center',
+        height: 200,
+        borderColor: '#8AA6B5',
+        //borderWidth: 0.5,
+    },
+    connectionPendingMessage: {
+        fontSize: 16,
+        fontFamily: 'Avenir',
+        color: '#5C697D'
     }
 })
