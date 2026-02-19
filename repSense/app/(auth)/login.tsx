@@ -1,0 +1,138 @@
+import { useState } from 'react';
+import {
+    View,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    StyleSheet,
+    Alert,
+} from 'react-native';
+import { Link, router } from 'expo-router';
+import {useAuth} from "@/context/AuthContext";
+
+export default function Login() {
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const [loading, setLoading] = useState(false);
+    const { login } = useAuth();
+
+    const handleLogin = async () => {
+        if (!email || !password) {
+            Alert.alert('Error', 'Please fill in all fields');
+            return;
+        }
+
+        setLoading(true);
+        try {
+            // TODO:  Connect w/ API & Backend
+            console.log('Logging in with:', email, password);
+            login('random-token')
+        } catch (err) {
+            Alert.alert('Error', 'Invalid email or password');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    return (
+        <View style={styles.container}>
+            <Text style={styles.title}>Welcome</Text>
+            <Text style={styles.subtitle}>Sign in to your account</Text>
+
+            <TextInput
+                style={styles.input}
+                placeholder="Email"
+                placeholderTextColor="#aaa"
+                value={email}
+                onChangeText={setEmail}
+                keyboardType="email-address"
+                autoCapitalize="none"
+            />
+
+            <TextInput
+                style={styles.input}
+                placeholder="Password"
+                placeholderTextColor="#aaa"
+                value={password}
+                onChangeText={setPassword}
+                secureTextEntry
+            />
+
+            <TouchableOpacity
+                style={[styles.button, loading && styles.buttonDisabled]}
+                onPress={handleLogin}
+                disabled={loading}
+            >
+                <Text style={styles.buttonText}>
+                    {loading ? 'Signing in...' : 'Sign In'}
+                </Text>
+            </TouchableOpacity>
+
+            <View style={styles.footer}>
+                <Text style={styles.footerText}>Don't have an account? </Text>
+                <Link href="../(auth)/register">
+                    <Text style={styles.link}>Register</Text>
+                </Link>
+            </View>
+        </View>
+    );
+}
+
+const styles = StyleSheet.create({
+    container: {
+        flex: 1,
+        justifyContent: 'center',
+        paddingHorizontal: 24,
+        backgroundColor: '#DFE9EF',
+    },
+    title: {
+        fontSize: 32,
+        fontWeight: 'bold',
+        marginBottom: 8,
+        color: '#121F38',
+    },
+    subtitle: {
+        fontSize: 16,
+        color: '#8AA6B5',
+        marginBottom: 32,
+    },
+    input: {
+        borderWidth: 1,
+        borderColor: '#ddd',
+        borderRadius: 8,
+        padding: 14,
+        marginBottom: 16,
+        fontSize: 16,
+        color: '#1a1a1a',
+        backgroundColor: '#f8FCFF',
+    },
+    button: {
+        backgroundColor: '#44586B',
+        borderRadius: 8,
+        padding: 16,
+        alignItems: 'center',
+        marginTop: 8,
+    },
+    buttonDisabled: {
+        backgroundColor: '#000000',
+    },
+    buttonText: {
+        color: '#F8FCFF',
+        fontSize: 16,
+        fontWeight: '600',
+    },
+    footer: {
+        flexDirection: 'row',
+        justifyContent: 'center',
+        marginTop: 24,
+    },
+    footerText: {
+        color: '#5D7C95',
+        fontSize: 14,
+    },
+    link: {
+        color: '#0A6BCC',
+        fontSize: 14,
+        fontWeight: '600',
+    },
+});
