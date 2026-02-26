@@ -93,6 +93,8 @@ void setup()
         Serial.println("ERROR: IMU init failed!");
     }
 
+    imu_calibrate();
+
     // Init BLE
     if (!ble_init(on_command)) 
     {
@@ -123,10 +125,10 @@ void loop()
     if (imu_read(raw)) 
     {
         ProcessedImu data = imu_process(raw);
-        Serial.printf("tilt=%d \t\t ax=%d, ay=%d, az=%d \t\t gx=%d, gy=%d, gz=%d\n",
-            data.bar_tilt,
-            data.accel_x, data.accel_y, data.accel_z,
-            data.gyro_x, data.gyro_y, data.gyro_z);
+        Serial.printf("tilt=%.3f rad | ax=%.2f, ay=%.2f, az=%.2f m/s^2 | gx=%.3f, gy=%.3f, gz=%.3f rad/s\n",
+            data.bar_tilt / 1000.0f,
+            data.accel_x / 100.0f, data.accel_y / 100.0f, data.accel_z / 100.0f,
+            data.gyro_x / 1000.0f, data.gyro_y / 1000.0f, data.gyro_z / 1000.0f);
     }
     delay(100); // around 200hz 
     if (running) 
