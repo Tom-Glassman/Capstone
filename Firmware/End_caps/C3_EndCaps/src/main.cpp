@@ -3,41 +3,39 @@
 #include "imu_sensor.h"
 #include "command_helper.h"
 #include "bluetooth_comm.h"
+#include <time.h>
 
 static bool running = false;       // true when RUN command active
 static bool send_once = false;     // true for single PING response
 static uint8_t system_status = STATUS_OK;
 static uint32_t exercise_start_ms = 0;
 
+struct output_data {
+    uint32_t time;
+    uint8_t cap_id;
+    int16_t bar_tilt;
+    int16_t vert_accel;
+    int16_t horiz_accel;
+    int16_t lateral_accel;
+    uint8_t status;
+};
+
 // Build 12-byte data packet
-// void build_packet(uint8_t *buf, const ProcessedImu &imu) 
-// {
-//     uint32_t elapsed = millis() - exercise_start_ms;
+output_data build_packet(uint8_t *buf, const ProcessedImu &imu) 
+{
+    uint32_t elapsed = millis() - exercise_start_ms;
 
-//     // time (4 bytes, little-endian)
-//     buf[0] = elapsed & 0xFF;
-//     buf[1] = (elapsed >> 8) & 0xFF;
-//     buf[2] = (elapsed >> 16) & 0xFF;
-//     buf[3] = (elapsed >> 24) & 0xFF;
-
-//     // cap_id (1 byte)
-//     buf[4] = CAP_ID;
-
-//     // bar_tilt (2 bytes, little-endian)
-//     buf[5] = imu.bar_tilt & 0xFF;
-//     buf[6] = (imu.bar_tilt >> 8) & 0xFF;
-
-//     // vert_accel (2 bytes)
-//     buf[7] = imu.vert_accel & 0xFF;
-//     buf[8] = (imu.vert_accel >> 8) & 0xFF;
-
-//     // horiz_accel (2 bytes)
-//     buf[9] = imu.horiz_accel & 0xFF;
-//     buf[10] = (imu.horiz_accel >> 8) & 0xFF;
-
-//     // status (1 byte)
-//     buf[11] = system_status;
-// }
+    output_data data;
+    data.time = elapsed;
+    data.cap_id = CAP_ID;
+    data.bar_tilt = imu.bar_tilt;
+    data.vert_accel = imu.accel_z;
+    data.horiz_accel = imu.accel_x;
+    data.lateral_accel = imu.accel_y;
+    data.status = system_status;
+    
+    return data;
+}
 
 // Handle incoming commands
 void on_command(uint8_t raw) 
@@ -122,14 +120,19 @@ void loop()
 
     // Read and process IMU
     ImuData raw;
+    ProcessedImu p_data = imu_process(raw);
     if (imu_read(raw)) 
     {
-        ProcessedImu data = imu_process(raw);
+        p_data = imu_process(raw);
         Serial.printf("tilt=%.3f rad | ax=%.2f, ay=%.2f, az=%.2f m/s^2 | gx=%.3f, gy=%.3f, gz=%.3f rad/s\n",
-            data.bar_tilt / 1000.0f,
-            data.accel_x / 100.0f, data.accel_y / 100.0f, data.accel_z / 100.0f,
-            data.gyro_x / 1000.0f, data.gyro_y / 1000.0f, data.gyro_z / 1000.0f);
+            p_data.bar_tilt / 1000.0f,
+            p_data.accel_x / 100.0f, p_data.accel_y / 100.0f, p_data.accel_z / 100.0f,
+            p_data.gyro_x / 1000.0f, p_data.gyro_y / 1000.0f, p_data.gyro_z / 1000.0f);
     }
+
+    output_data data = build_packet(nullptr, p_data);
+    ble_send_data((uint8_t*)&data, sizeof(data));
+
     delay(100); // around 200hz 
     if (running) 
     {
