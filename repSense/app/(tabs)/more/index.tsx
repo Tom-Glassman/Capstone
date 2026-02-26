@@ -11,6 +11,7 @@ import React, {useRef, useState} from 'react'
 import {FontAwesome, FontAwesome5, Ionicons, MaterialCommunityIcons, MaterialIcons, Octicons} from "@expo/vector-icons";
 import {router} from 'expo-router'
 import {useAuth} from "@/context/AuthContext";
+import useBLE from "./useBLE"
 
 
 
@@ -30,9 +31,24 @@ const Index = () => {
         leftCap: false,
         rightCap: false,
     })
+    const {
+        requestPermissions,
+        scanForPeripherals,
+        allDevices,
+        connectToDevice,
+        connectedDevice,
+        position,
+    } = useBLE();
+
+    const scanForDevices = async () => {
+        const isPermissionEnabled = await requestPermissions();
+        if (isPermissionEnabled) {
+            scanForPeripherals()
+        }
+    }
 
     function ConnectionMessage() {
-        if (!(connectedStatus.vest && connectedStatus.leftCap && connectedStatus.rightCap)) {
+        if (!connectedDevice) {
             return (
                 <View>
                     <Text style = {[styles.modalTitleSmall, {marginTop: 20}]}>Connecting to RepSense Devices</Text>
@@ -94,7 +110,11 @@ const Index = () => {
                 {/*Cap Connection Button*/}
                 <Pressable
                     style = {styles.connectionButton}
-                    onPress = {() => setShowCapConnection(true)}
+                    onPress = {() =>
+                    {
+                        setShowCapConnection(true);
+                        scanForDevices();
+                    }}
                 >
                     <Text style = {styles.connectionStatus}>
                         <Ionicons
@@ -316,8 +336,24 @@ const Index = () => {
                             onPress = {() => setConnectedStatus(
                                 prev => ({...prev, vest: !prev.vest, leftCap: !prev.leftCap, rightCap: !prev.rightCap }),)}
                         >
-                            <View style = {styles.connectButton}></View>
+                            {/*<View style = {styles.connectButton}></View>*/}
                         </Pressable>
+
+                        {allDevices.map(device => (
+                            <Pressable
+                                key = {device.id}
+                                style = {styles.connectButton}
+                                onPress = {() =>
+                                    connectToDevice(device)
+                                    }
+                            >
+                                <Text>
+                                    {device.name ?? "Unknown Device"}
+                                </Text>
+                            </Pressable>
+                            // <Text key = {device.id}> {device.name ?? "UnknownDevice"} </Text>
+                        ))}
+                        <Text>{position}</Text>
 
                     </ScrollView>
                 </View>

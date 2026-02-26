@@ -14,7 +14,8 @@
       "buildNumber": "1.0.1",
       "infoPlist": {
         "NSBluetoothAlwaysUsageDescription": "This app uses Bluetooth to connect to your devices",
-        "NSBluetoothPeripheralUsageDescription": "This app uses Bluetooth to connect to your devices"
+        "NSBluetoothPeripheralUsageDescription": "This app uses Bluetooth to connect to your devices",
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
@@ -30,7 +31,8 @@
         "android.permission.BLUETOOTH",
         "android.permission.BLUETOOTH_ADMIN",
         "android.permission.BLUETOOTH_CONNECT"
-      ]
+      ],
+      "package": "com.tom.repsense"
     },
     "web": {
       "output": "static",
