@@ -3,7 +3,7 @@
 #include <NimBLEDevice.h>
 #include <Arduino.h>
 
-// --- Internal State ---
+//  Internal State 
 static CapDataCallback data_callback = nullptr;
 
 // Per-cap connection state
@@ -26,10 +26,9 @@ static bool scanning = false;
 // Forward declarations
 static bool connect_to_cap(CapConnection &cap);
 
-// --- Notification callback ---
+// Notification callback 
 // Called when a Bar Cap sends data via BLE notify
-static void cap1_notify_cb(NimBLERemoteCharacteristic *pChar,
-                           uint8_t *pData, size_t length, bool isNotify)
+static void cap1_notify_cb(NimBLERemoteCharacteristic *pChar, uint8_t *pData, size_t length, bool isNotify)
 {
     if (data_callback && length > 0)
     {
@@ -37,8 +36,7 @@ static void cap1_notify_cb(NimBLERemoteCharacteristic *pChar,
     }
 }
 
-static void cap2_notify_cb(NimBLERemoteCharacteristic *pChar,
-                           uint8_t *pData, size_t length, bool isNotify)
+static void cap2_notify_cb(NimBLERemoteCharacteristic *pChar, uint8_t *pData, size_t length, bool isNotify)
 {
     if (data_callback && length > 0)
     {
@@ -46,7 +44,7 @@ static void cap2_notify_cb(NimBLERemoteCharacteristic *pChar,
     }
 }
 
-// --- Client callbacks ---
+//  Client callbacks 
 class Cap1ClientCallbacks : public NimBLEClientCallbacks
 {
     void onConnect(NimBLEClient *pClient) override
@@ -82,7 +80,7 @@ class Cap2ClientCallbacks : public NimBLEClientCallbacks
 static Cap1ClientCallbacks cap1Callbacks;
 static Cap2ClientCallbacks cap2Callbacks;
 
-// --- Scan callbacks ---
+//  Scan callbacks 
 class ScanCallbacks : public NimBLEScanCallbacks
 {
     void onResult(NimBLEAdvertisedDevice *advertisedDevice) override
@@ -120,11 +118,8 @@ class ScanCallbacks : public NimBLEScanCallbacks
 
 static ScanCallbacks scanCallbacks;
 
-// --- Connect to a discovered Bar Cap ---
-static bool connect_to_cap(CapConnection &cap,
-                           NimBLEClientCallbacks *callbacks,
-                           void (*notify_cb)(NimBLERemoteCharacteristic *,
-                                             uint8_t *, size_t, bool))
+// Connect to a discovered Bar Cap 
+static bool connect_to_cap(CapConnection &cap, NimBLEClientCallbacks *callbacks, void (*notify_cb)(NimBLERemoteCharacteristic *, uint8_t *, size_t, bool))
 {
     if (!cap.advDevice) return false;
 
@@ -178,7 +173,7 @@ static bool connect_to_cap(CapConnection &cap,
     return cap.connected;
 }
 
-// --- Public API ---
+//  Public API 
 
 bool ble_client_init(CapDataCallback on_cap_data)
 {
