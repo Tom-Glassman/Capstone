@@ -1,18 +1,20 @@
 #include <Arduino.h>
+#include "ads1299.h"
 
-// put function declarations here:
-int myFunction(int, int);
+void setup()
+{
+    Serial.begin(115200);
+    delay(1000);
+    Serial.println("\n=== ADS1299-6 SPI Test ===");
 
-void setup() {
-  // put your setup code here, to run once:
-  int result = myFunction(2, 3);
+    if (ads1299_init())
+        Serial.println("ADS1299-6 found");
+    else
+        Serial.println("ADS1299-6 not found");
 }
 
-void loop() {
-  // put your main code here, to run repeatedly:
-}
-
-// put function definitions here:
-int myFunction(int x, int y) {
-  return x + y;
+void loop()
+{
+    delay(5000);
+    Serial.printf("ID: 0x%02X\n", ads1299_get_id());
 }
