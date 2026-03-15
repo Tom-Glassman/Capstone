@@ -1,6 +1,6 @@
 #include "bluetooth_comm.h"
 #include "config.h"
-#include <NimBLEDevice.h>
+#include <Arduino.h>
 
 static NimBLEServer *pServer = nullptr;
 static NimBLECharacteristic *pDataChar = nullptr;
@@ -8,35 +8,30 @@ static NimBLECharacteristic *pCmdChar = nullptr;
 static bool connected = false;
 static CmdCallback cmd_callback = nullptr;
 
-// Connection callbacks
-class ServerCallbacks : public NimBLEServerCallbacks 
+// ServerCallbacks
+void ServerCallbacks::onConnect(NimBLEServer *s)
 {
-    void onConnect(NimBLEServer *s) override 
-    {
-        connected = true;
-        Serial.println("BLE: Client connected");
-    }
-    void onDisconnect(NimBLEServer *s) override 
-    {
-        connected = false;
-        Serial.println("BLE: Client disconnected");
-        NimBLEDevice::startAdvertising();
-    }
-};
+    connected = true;
+    Serial.println("BLE: Client connected");
+}
 
-// Command write callback
-class CmdCharCallbacks : public NimBLECharacteristicCallbacks 
+void ServerCallbacks::onDisconnect(NimBLEServer *s)
 {
-    void onWrite(NimBLECharacteristic *pChar) override 
+    connected = false;
+    Serial.println("BLE: Client disconnected");
+    NimBLEDevice::startAdvertising();
+}
+
+// CmdCharCallbacks
+void CmdCharCallbacks::onWrite(NimBLECharacteristic *pChar)
+{
+    std::string val = pChar->getValue();
+    if (val.length() >= 1 && cmd_callback)
     {
-        std::string val = pChar->getValue();
-        if (val.length() >= 1 && cmd_callback) 
-        {
-            Serial.printf("BLE: Received command byte: 0x%02X\n", (uint8_t)val[0]);
-            cmd_callback((uint8_t)val[0]);
-        }
+        Serial.printf("BLE: Received command byte: 0x%02X\n", (uint8_t)val[0]);
+        cmd_callback((uint8_t)val[0]);
     }
-};
+}
 
 bool ble_init(CmdCallback on_command) 
 {

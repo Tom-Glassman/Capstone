@@ -133,7 +133,6 @@ void loop()
         }
     }
 
-    // Clear single-shot flag after one send
     if (send_once)
     {
         send_once = false;

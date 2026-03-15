@@ -4,21 +4,6 @@
 #include <math.h>
 #include <Arduino.h>
 
-#define REG_CTRL1_XL   0x10  // Accel control
-#define REG_CTRL2_G    0x11  // Gyro control
-#define REG_CTRL3_C    0x12  // Control register 3
-#define REG_WHO_AM_I   0x0F
-#define REG_OUTX_L_G   0x22  // Gyro data start
-#define REG_OUTX_L_A   0x28  // Accel data start
-#define ISM330IS_ID    0x22  // Expected WHO_AM_I value
-
-// Sensitivity: ±4g range -> 0.122 mg/LSB
-#define ACCEL_SENSITIVITY 0.000122f  // g per LSB
-#define G_TO_MS2 9.81f
-
-// Sensitivity: ±500 dps range -> 17.50 mdps/LSB
-#define GYRO_SENSITIVITY 0.01750f  // dps per LSB
-#define DPS_TO_RADS 0.017453f      // pi/180
 
 static float initial_pitch = 0.0f;
 static bool calibrated = false;

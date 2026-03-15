@@ -21,4 +21,12 @@
 // Cap data packet size 
 #define CAP_PACKET_SIZE 14
 
+// ADS1299 SPI Pins
+#define ADS_PIN_MOSI   2
+#define ADS_PIN_MISO   0
+#define ADS_PIN_SCLK   4
+#define ADS_PIN_CS     1
+#define ADS_PIN_DRDY   3
+#define ADS_PIN_RESET  5
+
 #endif // CONFIG_H
