@@ -1,5 +1,6 @@
 #include "ble_server.h"
 #include "config.h"
+#include <NimBLEDevice.h>
 #include <Arduino.h>
 
 static NimBLEServer *pServer = nullptr;
@@ -8,31 +9,37 @@ static NimBLECharacteristic *pAppCmdChar = nullptr;
 static bool app_connected = false;
 static AppCmdCallback app_cmd_callback = nullptr;
 
-// AppServerCallbacks
-void AppServerCallbacks::onConnect(NimBLEServer *s)
+// --- Connection callbacks ---
+class AppServerCallbacks : public NimBLEServerCallbacks
 {
-    app_connected = true;
-    Serial.println("BLE Server: App connected");
-    NimBLEDevice::startAdvertising();
-}
-
-void AppServerCallbacks::onDisconnect(NimBLEServer *s)
-{
-    app_connected = false;
-    Serial.println("BLE Server: App disconnected");
-    NimBLEDevice::startAdvertising();
-}
-
-// AppCmdCallbacks
-void AppCmdCallbacks::onWrite(NimBLECharacteristic *pChar)
-{
-    std::string val = pChar->getValue();
-    if (val.length() >= 1 && app_cmd_callback)
+    void onConnect(NimBLEServer *s) 
     {
-        Serial.printf("BLE Server: App command received: 0x%02X\n", (uint8_t)val[0]);
-        app_cmd_callback((uint8_t)val[0]);
+        app_connected = true;
+        Serial.println("BLE Server: App connected");
+        // Allow additional connections (for multi-role)
+        NimBLEDevice::startAdvertising();
     }
-}
+    void onDisconnect(NimBLEServer *s) 
+    {
+        app_connected = false;
+        Serial.println("BLE Server: App disconnected");
+        NimBLEDevice::startAdvertising();
+    }
+};
+
+// --- Command write callback (App -> Main Unit) ---
+class AppCmdCallbacks : public NimBLECharacteristicCallbacks
+{
+    void onWrite(NimBLECharacteristic *pChar) 
+    {
+        std::string val = pChar->getValue();
+        if (val.length() >= 1 && app_cmd_callback)
+        {
+            Serial.printf("BLE Server: App command received: 0x%02X\n", (uint8_t)val[0]);
+            app_cmd_callback((uint8_t)val[0]);
+        }
+    }
+};
 
 bool ble_server_init(AppCmdCallback on_app_command)
 {

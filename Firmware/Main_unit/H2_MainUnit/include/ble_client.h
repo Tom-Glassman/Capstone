@@ -24,20 +24,20 @@ struct CapConnection
 // Callback classes need access to external state, declared here and defined in .cpp
 class Cap1ClientCallbacks : public NimBLEClientCallbacks
 {
-    void onConnect(NimBLEClient *pClient) override;
-    void onDisconnect(NimBLEClient *pClient) override;
+    void onConnect(NimBLEClient *pClient) ;
+    void onDisconnect(NimBLEClient *pClient) ;
 };
 
 class Cap2ClientCallbacks : public NimBLEClientCallbacks
 {
-    void onConnect(NimBLEClient *pClient) override;
-    void onDisconnect(NimBLEClient *pClient) override;
+    void onConnect(NimBLEClient *pClient) ;
+    void onDisconnect(NimBLEClient *pClient) ;
 };
 
 class ScanCallbacks : public NimBLEScanCallbacks
 {
-    void onResult(NimBLEAdvertisedDevice *advertisedDevice) override;
-    void onScanEnd(NimBLEScanResults results) override;
+    void onResult(NimBLEAdvertisedDevice *advertisedDevice) ;
+    void onScanEnd(NimBLEScanResults results) ;
 };
 
 // Public API

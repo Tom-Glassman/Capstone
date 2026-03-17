@@ -59,7 +59,7 @@ void ads1299_init_hardware()
     digitalWrite(ADS_PIN_RESET, HIGH);
 
     SPI.begin(ADS_PIN_SCLK, ADS_PIN_MISO, ADS_PIN_MOSI);
-    SPI.beginTransaction(SPISettings(4000000, MSBFIRST, SPI_MODE1));
+    SPI.beginTransaction(SPISettings(2000000, MSBFIRST, SPI_MODE1));
 }
 
 bool ads1299_begin()
@@ -141,4 +141,9 @@ ADS1299_Frame ads1299_read_frame()
 
     frame.valid = true;
     return frame;
+}
+
+uint8_t ads1299_read_register(uint8_t addr)
+{
+    return read_register(addr);
 }

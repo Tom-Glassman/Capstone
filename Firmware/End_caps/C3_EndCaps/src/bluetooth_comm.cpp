@@ -1,6 +1,6 @@
 #include "bluetooth_comm.h"
 #include "config.h"
-#include <Arduino.h>
+#include <NimBLEDevice.h>
 
 static NimBLEServer *pServer = nullptr;
 static NimBLECharacteristic *pDataChar = nullptr;
@@ -8,32 +8,37 @@ static NimBLECharacteristic *pCmdChar = nullptr;
 static bool connected = false;
 static CmdCallback cmd_callback = nullptr;
 
-// ServerCallbacks
-void ServerCallbacks::onConnect(NimBLEServer *s)
+// Connection callbacks
+class ServerCallbacks : public NimBLEServerCallbacks
 {
-    connected = true;
-    Serial.println("BLE: Client connected");
-}
-
-void ServerCallbacks::onDisconnect(NimBLEServer *s)
-{
-    connected = false;
-    Serial.println("BLE: Client disconnected");
-    NimBLEDevice::startAdvertising();
-}
-
-// CmdCharCallbacks
-void CmdCharCallbacks::onWrite(NimBLECharacteristic *pChar)
-{
-    std::string val = pChar->getValue();
-    if (val.length() >= 1 && cmd_callback)
+    void onConnect(NimBLEServer *s) override
     {
-        Serial.printf("BLE: Received command byte: 0x%02X\n", (uint8_t)val[0]);
-        cmd_callback((uint8_t)val[0]);
+        connected = true;
+        Serial.println("BLE: Client connected");
     }
-}
+    void onDisconnect(NimBLEServer *s) override
+    {
+        connected = false;
+        Serial.println("BLE: Client disconnected");
+        NimBLEDevice::startAdvertising();
+    }
+};
 
-bool ble_init(CmdCallback on_command) 
+// Command write callback
+class CmdCharCallbacks : public NimBLECharacteristicCallbacks
+{
+    void onWrite(NimBLECharacteristic *pChar) override
+    {
+        std::string val = pChar->getValue();
+        if (val.length() >= 1 && cmd_callback)
+        {
+            Serial.printf("BLE: Received command byte: 0x%02X\n", (uint8_t)val[0]);
+            cmd_callback((uint8_t)val[0]);
+        }
+    }
+};
+
+bool ble_init(CmdCallback on_command)
 {
     cmd_callback = on_command;
 
@@ -73,12 +78,12 @@ bool ble_init(CmdCallback on_command)
     return true;
 }
 
-bool ble_is_connected() 
+bool ble_is_connected()
 {
     return connected;
 }
 
-bool ble_send_data(const uint8_t *data, uint8_t len) 
+bool ble_send_data(const uint8_t *data, uint8_t len)
 {
     if (!connected || !pDataChar) return false;
     pDataChar->setValue(data, len);

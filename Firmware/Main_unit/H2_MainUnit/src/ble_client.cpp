@@ -91,7 +91,7 @@ static bool connect_to_cap(CapConnection &cap, NimBLEClientCallbacks *callbacks,
     if (!cap.client)
     {
         cap.client = NimBLEDevice::createClient();
-        cap.client->setCallbacks(callbacks);
+        cap.client->setClientCallbacks(callbacks);
         cap.client->setConnectionParams(12, 12, 0, 400);
         cap.client->setConnectTimeout(5);
     }
