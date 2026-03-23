@@ -131,7 +131,7 @@ void loop()
                 last_log = millis();
             }
         }
-    }
+    }   
 
     if (send_once)
     {

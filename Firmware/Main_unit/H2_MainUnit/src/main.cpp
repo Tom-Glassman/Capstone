@@ -1,48 +1,267 @@
 #include <Arduino.h>
-#include "config.h"
-#include "ble_server.h"
-#include "ble_client.h"
-#include "ads1299.h"
+// #include "config.h"
+// #include "data_types.h"
+// #include "ble_server.h"
+// #include "ble_client.h"
+// #include "ads1299.h"
 
-// // Latest data from each cap
-// static uint8_t cap1_data[CAP_PACKET_SIZE];
-// static uint8_t cap2_data[CAP_PACKET_SIZE];
-// static bool cap1_fresh = false;
-// static bool cap2_fresh = false;
+#define LED_PIN 5
+
+
+static String serial_buffer = "";
+
+// // Print a decoded CapDataPacket to the console
+// void print_cap_packet(uint8_t cap_id, const uint8_t *data, uint8_t len)
+// {
+//     if (len < sizeof(CapDataPacket))
+//     {
+//         Serial.printf("[Cap %d] Received %d bytes (expected %d)\n",
+//                        cap_id, len, sizeof(CapDataPacket));
+//         return;
+//     }
+
+//     CapDataPacket pkt;
+//     memcpy(&pkt, data, sizeof(CapDataPacket));
+
+//     Serial.println("---------------------------------------");
+//     Serial.printf("  Cap ID          : %d\n", pkt.cap_id);
+//     Serial.printf("  Time            : %lu ms\n", (unsigned long)pkt.time);
+//     Serial.printf("  Bar Tilt        : %.3f rad\n", pkt.bar_tilt / 1000.0f);
+//     Serial.printf("  Vert Accel      : %.2f m/s^2\n", pkt.vert_accel / 100.0f);
+//     Serial.printf("  Horiz Accel     : %.2f m/s^2\n", pkt.horiz_accel / 100.0f);
+//     Serial.printf("  Lateral Accel   : %.2f m/s^2\n", pkt.lateral_accel / 100.0f);
+//     Serial.printf("  Status          : 0x%02X\n", pkt.status);
+//     Serial.println("---------------------------------------");
+// }
 
 // // Called when a Bar Cap sends data via BLE notification
 // void on_cap_data(uint8_t cap_id, const uint8_t *data, uint8_t len)
 // {
-//     if (len > CAP_PACKET_SIZE) len = CAP_PACKET_SIZE;
+//     Serial.printf("\n[Cap %d] Data received (%d bytes)\n", cap_id, len);
+//     print_cap_packet(cap_id, data, len);
+// }
 
-//     if (cap_id == 1)
+// // Called when the App sends a command via BLE (not used in terminal mode, but keeps server functional)
+// void on_app_command(uint8_t cmd)
+// {
+//     Serial.printf("App CMD received: 0x%02X -> forwarding to caps\n", cmd);
+//     ble_client_send_cmd_cap1(cmd);
+//     ble_client_send_cmd_cap2(cmd);
+// }
+
+// // Send a command byte to the appropriate device(s)
+// void send_command(uint8_t cmd_byte)
+// {
+//     uint8_t device = (cmd_byte & DEVICE_MASK) >> DEVICE_SHIFT;
+//     uint8_t command = cmd_byte & CMD_MASK;
+
+//     Serial.printf("Sending command 0x%02X (device=%d, cmd=%d)\n", cmd_byte, device, command);
+
+//     bool sent = false;
+
+//     switch (device)
 //     {
-//         memcpy(cap1_data, data, len);
-//         cap1_fresh = true;
+//         case DEV_CAP1:
+//             if (ble_client_cap1_connected())
+//             {
+//                 ble_client_send_cmd_cap1(cmd_byte);
+//                 Serial.println("  -> Sent to Cap 1");
+//                 sent = true;
+//             }
+//             else
+//             {
+//                 Serial.println("  ERROR: Cap 1 not connected");
+//             }
+//             break;
+
+//         case DEV_CAP2:
+//             if (ble_client_cap2_connected())
+//             {
+//                 ble_client_send_cmd_cap2(cmd_byte);
+//                 Serial.println("  -> Sent to Cap 2");
+//                 sent = true;
+//             }
+//             else
+//             {
+//                 Serial.println("  ERROR: Cap 2 not connected");
+//             }
+//             break;
+
+//         case DEV_BOTH_CAPS:
+//             if (ble_client_cap1_connected())
+//             {
+//                 ble_client_send_cmd_cap1(cmd_byte);
+//                 Serial.println("  -> Sent to Cap 1");
+//                 sent = true;
+//             }
+//             else
+//             {
+//                 Serial.println("  WARNING: Cap 1 not connected");
+//             }
+//             if (ble_client_cap2_connected())
+//             {
+//                 ble_client_send_cmd_cap2(cmd_byte);
+//                 Serial.println("  -> Sent to Cap 2");
+//                 sent = true;
+//             }
+//             else
+//             {
+//                 Serial.println("  WARNING: Cap 2 not connected");
+//             }
+//             break;
+
+//         case DEV_WHOLE_SYS:
+//             if (ble_client_cap1_connected())
+//             {
+//                 ble_client_send_cmd_cap1(cmd_byte);
+//                 Serial.println("  -> Sent to Cap 1");
+//                 sent = true;
+//             }
+//             else
+//             {
+//                 Serial.println("  WARNING: Cap 1 not connected");
+//             }
+//             if (ble_client_cap2_connected())
+//             {
+//                 ble_client_send_cmd_cap2(cmd_byte);
+//                 Serial.println("  -> Sent to Cap 2");
+//                 sent = true;
+//             }
+//             else
+//             {
+//                 Serial.println("  WARNING: Cap 2 not connected");
+//             }
+//             // Body system would be handled here when implemented
+//             break;
+
+//         default:
+//             Serial.printf("  Unknown device code: %d\n", device);
+//             break;
 //     }
-//     else if (cap_id == 2)
+
+//     if (!sent)
 //     {
-//         memcpy(cap2_data, data, len);
-//         cap2_fresh = true;
+//         Serial.println("  No devices received the command.");
 //     }
 // }
 
-// // Called when the App sends a command — forward it to both caps
-// void on_app_command(uint8_t cmd)
+// // Print help menu
+// void print_help()
 // {
-//     Serial.printf("App CMD: 0x%02X -> forwarding to caps\n", cmd);
-//     ble_client_send_cmd_cap1(cmd);
-//     ble_client_send_cmd_cap2(cmd);
+//     Serial.println();
+//     Serial.println("============= Command Menu =============");
+//     Serial.println("  conn_test <device>  - Connection test");
+//     Serial.println("  ping <device>       - Request single reading");
+//     Serial.println("  run <device>        - Start continuous data");
+//     Serial.println("  stop <device>       - Stop continuous data");
+//     Serial.println("  hex <byte>          - Send raw hex byte (e.g. hex 7A)");
+//     Serial.println("  status              - Show connection status");
+//     Serial.println("  help                - Show this menu");
+//     Serial.println();
+//     Serial.println("  Devices: cap1, cap2, caps, system");
+//     Serial.println("=========================================");
+//     Serial.println();
+// }
+
+// // Parse device string to device code
+// uint8_t parse_device(const String &dev)
+// {
+//     if (dev == "cap1")   return DEV_CAP1;
+//     if (dev == "cap2")   return DEV_CAP2;
+//     if (dev == "caps")   return DEV_BOTH_CAPS;
+//     if (dev == "body")   return DEV_BODY;
+//     if (dev == "main")   return DEV_MAIN;
+//     if (dev == "system") return DEV_WHOLE_SYS;
+//     return 0xFF; // invalid
+// }
+
+// // Process a complete serial command line
+// void process_serial_command(const String &line)
+// {
+//     String input = line;
+//     input.trim();
+//     if (input.length() == 0) return;
+
+//     // Split into command and argument
+//     int space_idx = input.indexOf(' ');
+//     String cmd_str;
+//     String arg_str;
+
+//     if (space_idx > 0)
+//     {
+//         cmd_str = input.substring(0, space_idx);
+//         arg_str = input.substring(space_idx + 1);
+//         arg_str.trim();
+//     }
+//     else
+//     {
+//         cmd_str = input;
+//     }
+
+//     cmd_str.toLowerCase();
+//     arg_str.toLowerCase();
+
+//     // Handle commands
+//     if (cmd_str == "help")
+//     {
+//         print_help();
+//     }
+//     else if (cmd_str == "status")
+//     {
+//         Serial.println();
+//         Serial.printf("  Cap 1: %s\n", ble_client_cap1_connected() ? "CONNECTED" : "disconnected");
+//         Serial.printf("  Cap 2: %s\n", ble_client_cap2_connected() ? "CONNECTED" : "disconnected");
+//         Serial.printf("  App  : %s\n", ble_server_app_connected() ? "CONNECTED" : "disconnected");
+//         Serial.println();
+//     }
+//     else if (cmd_str == "hex")
+//     {
+//         // Send a raw hex command byte
+//         if (arg_str.length() == 0)
+//         {
+//             Serial.println("Usage: hex <byte>  (e.g. hex 7A)");
+//             return;
+//         }
+//         uint8_t raw = (uint8_t)strtol(arg_str.c_str(), nullptr, 16);
+//         send_command(raw);
+//     }
+//     else if (cmd_str == "conn_test" || cmd_str == "ping" || cmd_str == "run" || cmd_str == "stop")
+//     {
+//         if (arg_str.length() == 0)
+//         {
+//             Serial.println("Usage: <command> <device>");
+//             Serial.println("  Devices: cap1, cap2, caps, system");
+//             return;
+//         }
+
+//         uint8_t device = parse_device(arg_str);
+//         if (device == 0xFF)
+//         {
+//             Serial.printf("Unknown device: '%s'\n", arg_str.c_str());
+//             Serial.println("  Valid: cap1, cap2, caps, body, main, system");
+//             return;
+//         }
+
+//         uint8_t cmd_code;
+//         if (cmd_str == "conn_test")   cmd_code = CMD_CONN_TEST;
+//         else if (cmd_str == "ping")   cmd_code = CMD_PING;
+//         else if (cmd_str == "run")    cmd_code = CMD_RUN;
+//         else /* stop */               cmd_code = CMD_STOP;
+
+//         uint8_t cmd_byte = MAKE_CMD(device, cmd_code);
+//         send_command(cmd_byte);
+//     }
+//     else
+//     {
+//         Serial.printf("Unknown command: '%s'. Type 'help' for options.\n", cmd_str.c_str());
+//     }
 // }
 
 // void setup()
 // {
 //     Serial.begin(115200);
 //     delay(1000);
-//     Serial.println("\n=== Main Unit (ESP32-H2) ===");
-
-//     memset(cap1_data, 0, sizeof(cap1_data));
-//     memset(cap2_data, 0, sizeof(cap2_data));
+//     Serial.println("\n=== Main Unit (ESP32-H2) - Terminal Mode ===");
 
 //     // BLE server first (calls NimBLEDevice::init)
 //     ble_server_init(on_app_command);
@@ -51,51 +270,64 @@
 //     ble_client_init(on_cap_data);
 
 //     Serial.println("Ready. Scanning for Bar Caps...");
+//     print_help();
 // }
 
 // void loop()
 // {
-//     // Keep cap connections alive
+//     // Keep cap connections alive (scan + reconnect)
 //     ble_client_update();
 
-//     // Forward fresh cap data to the app
-//     if (cap1_fresh)
+//     // Read serial input character-by-character
+//     while (Serial.available())
 //     {
-//         ble_server_send_data(cap1_data, CAP_PACKET_SIZE);
-//         cap1_fresh = false;
-//     }
-//     if (cap2_fresh)
-//     {
-//         ble_server_send_data(cap2_data, CAP_PACKET_SIZE);
-//         cap2_fresh = false;
+//         char c = Serial.read();
+//         if (c == '\n' || c == '\r')
+//         {
+//             if (serial_buffer.length() > 0)
+//             {
+//                 process_serial_command(serial_buffer);
+//                 serial_buffer = "";
+//             }
+//         }
+//         else
+//         {
+//             serial_buffer += c;
+//         }
 //     }
 
 //     delay(1);
 // }
 
+
 void setup()
 {
     Serial.begin(115200);
     delay(1000);
+    pinMode(LED_PIN, OUTPUT);
     Serial.println("\n=== Main Unit (ESP32-H2) ===");
-    
 
-    ads1299_init_hardware();
+    // Serial.println("\n=== Main Unit (ESP32-H2) ===");
 
-    if (ads1299_begin())
-    {
-        Serial.println("ADS1299 initialized OK");
-    }
-    else
-    {
-        Serial.println("ADS1299 init FAILED");
-    }
+    // ads1299_init_hardware();
 
-    Serial.println("ADS1299 ID: 0x" + String(ads1299_read_register(ADS1299_REG_ID), HEX));
+    // if (ads1299_begin())
+    // {
+    //     Serial.println("ADS1299 initialized OK");
+    // }
+    // else
+    // {
+    //     Serial.println("ADS1299 init FAILED");
+    // }
+
+    // Serial.println("ADS1299 ID: 0x" + String(ads1299_read_register(ADS1299_REG_ID), HEX));
 
 }
 
 void loop()
 {
-    delay(100);
+    digitalWrite(LED_PIN, HIGH);
+    delay(500);
+    digitalWrite(LED_PIN, LOW);
+    delay(500);
 }
