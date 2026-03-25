@@ -16,28 +16,28 @@ struct CapConnection
     NimBLERemoteCharacteristic *cmdChar = nullptr;
     bool connected = false;
     bool found = false;
-    NimBLEAdvertisedDevice *advDevice = nullptr;
+    NimBLEAddress address;        // Store address (survives scan end)
     uint8_t cap_id;
     const char *target_name;
 };
 
-// Callback classes need access to external state, declared here and defined in .cpp
+// Callback classes (NimBLE v2.x signatures)
 class Cap1ClientCallbacks : public NimBLEClientCallbacks
 {
-    void onConnect(NimBLEClient *pClient) ;
-    void onDisconnect(NimBLEClient *pClient) ;
+    void onConnect(NimBLEClient *pClient) override;
+    void onDisconnect(NimBLEClient *pClient, int reason) override;
 };
 
-class Cap2ClientCallbacks : public NimBLEClientCallbacks
-{
-    void onConnect(NimBLEClient *pClient) ;
-    void onDisconnect(NimBLEClient *pClient) ;
-};
+// class Cap2ClientCallbacks : public NimBLEClientCallbacks
+// {
+//     void onConnect(NimBLEClient *pClient) override;
+//     void onDisconnect(NimBLEClient *pClient, int reason) override;
+// };
 
 class ScanCallbacks : public NimBLEScanCallbacks
 {
-    void onResult(NimBLEAdvertisedDevice *advertisedDevice) ;
-    void onScanEnd(NimBLEScanResults results) ;
+    void onResult(const NimBLEAdvertisedDevice *advertisedDevice) override;
+    void onScanEnd(const NimBLEScanResults &results, int reason) override;
 };
 
 // Public API

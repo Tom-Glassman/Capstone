@@ -3,10 +3,10 @@
 
 static CapDataCallback data_callback = nullptr;
 static CapConnection cap1;
-static CapConnection cap2;
+// static CapConnection cap2;
 static bool scanning = false;
 static Cap1ClientCallbacks cap1Callbacks;
-static Cap2ClientCallbacks cap2Callbacks;
+// static Cap2ClientCallbacks cap2Callbacks;
 static ScanCallbacks scanCallbacks;
 
 // Notification callbacks
@@ -16,91 +16,133 @@ static void cap1_notify_cb(NimBLERemoteCharacteristic *pChar, uint8_t *pData, si
         data_callback(1, pData, (uint8_t)length);
 }
 
-static void cap2_notify_cb(NimBLERemoteCharacteristic *pChar, uint8_t *pData, size_t length, bool isNotify)
-{
-    if (data_callback && length > 0)
-        data_callback(2, pData, (uint8_t)length);
-}
+// static void cap2_notify_cb(NimBLERemoteCharacteristic *pChar, uint8_t *pData, size_t length, bool isNotify)
+// {
+//     if (data_callback && length > 0)
+//         data_callback(2, pData, (uint8_t)length);
+// }
 
-// Cap1ClientCallbacks
+// Cap1ClientCallbacks (NimBLE v2.x signatures)
 void Cap1ClientCallbacks::onConnect(NimBLEClient *pClient)
 {
     cap1.connected = true;
     Serial.println("BLE Client: Cap 1 connected");
 }
 
-void Cap1ClientCallbacks::onDisconnect(NimBLEClient *pClient)
+void Cap1ClientCallbacks::onDisconnect(NimBLEClient *pClient, int reason)
 {
     cap1.connected = false;
     cap1.dataChar = nullptr;
     cap1.cmdChar = nullptr;
-    Serial.println("BLE Client: Cap 1 disconnected");
+    Serial.printf("BLE Client: Cap 1 disconnected (reason: %d)\n", reason);
 }
 
-// Cap2ClientCallbacks
-void Cap2ClientCallbacks::onConnect(NimBLEClient *pClient)
-{
-    cap2.connected = true;
-    Serial.println("BLE Client: Cap 2 connected");
-}
+// // Cap2ClientCallbacks (NimBLE v2.x signatures)
+// void Cap2ClientCallbacks::onConnect(NimBLEClient *pClient)
+// {
+//     cap2.connected = true;
+//     Serial.println("BLE Client: Cap 2 connected");
+// }
+//
+// void Cap2ClientCallbacks::onDisconnect(NimBLEClient *pClient, int reason)
+// {
+//     cap2.connected = false;
+//     cap2.dataChar = nullptr;
+//     cap2.cmdChar = nullptr;
+//     Serial.printf("BLE Client: Cap 2 disconnected (reason: %d)\n", reason);
+// }
 
-void Cap2ClientCallbacks::onDisconnect(NimBLEClient *pClient)
+// ScanCallbacks (NimBLE v2.x signatures)
+void ScanCallbacks::onResult(const NimBLEAdvertisedDevice *advertisedDevice)
 {
-    cap2.connected = false;
-    cap2.dataChar = nullptr;
-    cap2.cmdChar = nullptr;
-    Serial.println("BLE Client: Cap 2 disconnected");
-}
+    std::string nameStr = advertisedDevice->getName();
 
-// ScanCallbacks
-void ScanCallbacks::onResult(NimBLEAdvertisedDevice *advertisedDevice)
-{
-    String name = String(advertisedDevice->getName().c_str());
-
-    if (name == CAP1_BLE_NAME && !cap1.connected && !cap1.found)
+    // Only log devices that have a name (skip unnamed devices to reduce noise)
+    if (nameStr.length() > 0)
     {
-        Serial.printf("BLE Scan: Found Cap 1 (%s)\n", advertisedDevice->getAddress().toString().c_str());
-        cap1.advDevice = advertisedDevice;
+        Serial.printf("BLE Scan: '%s' (%s)\n",
+                      nameStr.c_str(),
+                      advertisedDevice->getAddress().toString().c_str());
+    }
+
+    if (nameStr == CAP1_BLE_NAME && !cap1.connected && !cap1.found)
+    {
+        Serial.printf("BLE Scan: >>> Found Cap 1! (%s) <<<\n", advertisedDevice->getAddress().toString().c_str());
+        cap1.address = advertisedDevice->getAddress();
         cap1.found = true;
-    }
-    else if (name == CAP2_BLE_NAME && !cap2.connected && !cap2.found)
-    {
-        Serial.printf("BLE Scan: Found Cap 2 (%s)\n", advertisedDevice->getAddress().toString().c_str());
-        cap2.advDevice = advertisedDevice;
-        cap2.found = true;
-    }
-
-    if ((cap1.connected || cap1.found) && (cap2.connected || cap2.found))
         NimBLEDevice::getScan()->stop();
+    }
+    // else if (nameStr == CAP2_BLE_NAME && !cap2.connected && !cap2.found)
+    // {
+    //     Serial.printf("BLE Scan: >>> Found Cap 2! (%s) <<<\n", advertisedDevice->getAddress().toString().c_str());
+    //     cap2.advDevice = const_cast<NimBLEAdvertisedDevice *>(advertisedDevice);
+    //     cap2.found = true;
+    // }
+    //
+    // if ((cap1.connected || cap1.found) && (cap2.connected || cap2.found))
+    //     NimBLEDevice::getScan()->stop();
 }
 
-void ScanCallbacks::onScanEnd(NimBLEScanResults results)
+void ScanCallbacks::onScanEnd(const NimBLEScanResults &results, int reason)
 {
     scanning = false;
-    Serial.println("BLE Scan: Complete");
+    Serial.printf("BLE Scan: Complete (reason: %d, found: %d devices)\n", reason, results.getCount());
 }
 
 // Connect to a discovered Bar Cap
 static bool connect_to_cap(CapConnection &cap, NimBLEClientCallbacks *callbacks,
                            void (*notify_cb)(NimBLERemoteCharacteristic *, uint8_t *, size_t, bool))
 {
-    if (!cap.advDevice) return false;
+    if (cap.address.isNull()) return false;
 
-    Serial.printf("BLE Client: Connecting to %s...\n", cap.target_name);
+    // Ensure scan is fully stopped before connecting
+    NimBLEScan *pScan = NimBLEDevice::getScan();
+    if (pScan->isScanning())
+    {
+        Serial.println("BLE Client: Stopping scan before connect...");
+        pScan->stop();
+    }
+    // Wait for scan to fully stop (onScanEnd sets scanning = false)
+    int waitCount = 0;
+    while (scanning && waitCount < 20)
+    {
+        delay(50);
+        waitCount++;
+    }
+    delay(200);  // Extra settle time for the radio
+
+    // Pause peripheral advertising to free up the radio for connection
+    NimBLEDevice::stopAdvertising();
+    delay(50);
+
+    Serial.printf("BLE Client: Connecting to %s at %s (type: %d)...\n",
+                  cap.target_name,
+                  cap.address.toString().c_str(),
+                  cap.address.getType());
 
     if (!cap.client)
     {
         cap.client = NimBLEDevice::createClient();
         cap.client->setClientCallbacks(callbacks);
-        cap.client->setConnectionParams(12, 12, 0, 400);
-        cap.client->setConnectTimeout(5);
+        cap.client->setConnectionParams(24, 48, 0, 600);  // Relaxed for cross-chip link
+        cap.client->setConnectTimeout(10000);               // 10 seconds in ms
     }
 
-    if (!cap.client->connect(cap.advDevice))
+    if (!cap.client->connect(cap.address, false))  // false = don't refresh services yet
     {
-        Serial.printf("BLE Client: Failed to connect to %s\n", cap.target_name);
+        int err = cap.client->getLastError();
+        Serial.printf("BLE Client: Failed to connect to %s (err: %d)\n", cap.target_name, err);
+        NimBLEDevice::startAdvertising();  // Resume peripheral advertising
         cap.found = false;
         return false;
+    }
+    // Resume peripheral advertising (dual-role: central + peripheral)
+    NimBLEDevice::startAdvertising();
+
+    // Force 1M PHY — original ESP32 only supports BLE 4.2 (1M PHY)
+    if (cap.client->updatePhy(BLE_GAP_LE_PHY_1M_MASK, BLE_GAP_LE_PHY_1M_MASK, 0))
+    {
+        Serial.println("BLE Client: PHY set to 1M");
     }
 
     NimBLERemoteService *pService = cap.client->getService(CAP_SERVICE_UUID);
@@ -119,6 +161,7 @@ static bool connect_to_cap(CapConnection &cap, NimBLEClientCallbacks *callbacks,
     cap.cmdChar = pService->getCharacteristic(CAP_CMD_CHAR_UUID);
 
     cap.found = false;
+    Serial.printf("BLE Client: %s connection %s\n", cap.target_name, cap.connected ? "OK" : "FAILED");
     return cap.connected;
 }
 
@@ -129,20 +172,22 @@ bool ble_client_init(CapDataCallback on_cap_data)
 
     cap1.cap_id = 1;
     cap1.target_name = CAP1_BLE_NAME;
-    cap2.cap_id = 2;
-    cap2.target_name = CAP2_BLE_NAME;
+    // cap2.cap_id = 2;
+    // cap2.target_name = CAP2_BLE_NAME;
 
     NimBLEScan *pScan = NimBLEDevice::getScan();
     pScan->setScanCallbacks(&scanCallbacks);
     pScan->setActiveScan(true);
     pScan->setInterval(100);
     pScan->setWindow(99);
+    pScan->setDuplicateFilter(true);
 
+    Serial.println("BLE Client: Scan initialized");
     return true;
 }
 
 bool ble_client_cap1_connected() { return cap1.connected; }
-bool ble_client_cap2_connected() { return cap2.connected; }
+bool ble_client_cap2_connected() { return false; /* cap2 disabled */ }
 
 bool ble_client_send_cmd_cap1(uint8_t cmd)
 {
@@ -153,21 +198,25 @@ bool ble_client_send_cmd_cap1(uint8_t cmd)
 
 bool ble_client_send_cmd_cap2(uint8_t cmd)
 {
-    if (!cap2.connected || !cap2.cmdChar) return false;
-    cap2.cmdChar->writeValue(&cmd, 1, false);
-    return true;
+    // Cap2 disabled
+    // if (!cap2.connected || !cap2.cmdChar) return false;
+    // cap2.cmdChar->writeValue(&cmd, 1, false);
+    return false;
 }
 
 void ble_client_update()
 {
     if (cap1.found && !cap1.connected)
+    {
         connect_to_cap(cap1, &cap1Callbacks, cap1_notify_cb);
-    if (cap2.found && !cap2.connected)
-        connect_to_cap(cap2, &cap2Callbacks, cap2_notify_cb);
+        return;  // Don't start a new scan in the same cycle
+    }
+    // if (cap2.found && !cap2.connected)
+    //     connect_to_cap(cap2, &cap2Callbacks, cap2_notify_cb);
 
-    if ((!cap1.connected || !cap2.connected) && !scanning)
+    if (!cap1.connected && !cap1.found && !scanning)
     {
         scanning = true;
-        NimBLEDevice::getScan()->start(5, false);
+        NimBLEDevice::getScan()->start(5, false, true);
     }
 }

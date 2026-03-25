@@ -9,28 +9,28 @@ static NimBLECharacteristic *pAppCmdChar = nullptr;
 static bool app_connected = false;
 static AppCmdCallback app_cmd_callback = nullptr;
 
-// --- Connection callbacks ---
+// --- Connection callbacks (NimBLE v2.x signatures) ---
 class AppServerCallbacks : public NimBLEServerCallbacks
 {
-    void onConnect(NimBLEServer *s) 
+    void onConnect(NimBLEServer *s, NimBLEConnInfo &connInfo) override
     {
         app_connected = true;
         Serial.println("BLE Server: App connected");
         // Allow additional connections (for multi-role)
         NimBLEDevice::startAdvertising();
     }
-    void onDisconnect(NimBLEServer *s) 
+    void onDisconnect(NimBLEServer *s, NimBLEConnInfo &connInfo, int reason) override
     {
         app_connected = false;
-        Serial.println("BLE Server: App disconnected");
+        Serial.printf("BLE Server: App disconnected (reason: %d)\n", reason);
         NimBLEDevice::startAdvertising();
     }
 };
 
-// --- Command write callback (App -> Main Unit) ---
+// --- Command write callback (App -> Main Unit) (NimBLE v2.x signature) ---
 class AppCmdCallbacks : public NimBLECharacteristicCallbacks
 {
-    void onWrite(NimBLECharacteristic *pChar) 
+    void onWrite(NimBLECharacteristic *pChar, NimBLEConnInfo &connInfo) override
     {
         std::string val = pChar->getValue();
         if (val.length() >= 1 && app_cmd_callback)

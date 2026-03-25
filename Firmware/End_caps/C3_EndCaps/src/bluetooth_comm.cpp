@@ -8,26 +8,26 @@ static NimBLECharacteristic *pCmdChar = nullptr;
 static bool connected = false;
 static CmdCallback cmd_callback = nullptr;
 
-// Connection callbacks
+// Connection callbacks (NimBLE v2.x signatures)
 class ServerCallbacks : public NimBLEServerCallbacks
 {
-    void onConnect(NimBLEServer *s) override
+    void onConnect(NimBLEServer *s, NimBLEConnInfo &connInfo) override
     {
         connected = true;
         Serial.println("BLE: Client connected");
     }
-    void onDisconnect(NimBLEServer *s) override
+    void onDisconnect(NimBLEServer *s, NimBLEConnInfo &connInfo, int reason) override
     {
         connected = false;
-        Serial.println("BLE: Client disconnected");
+        Serial.printf("BLE: Client disconnected (reason: %d)\n", reason);
         NimBLEDevice::startAdvertising();
     }
 };
 
-// Command write callback
+// Command write callback (NimBLE v2.x signature)
 class CmdCharCallbacks : public NimBLECharacteristicCallbacks
 {
-    void onWrite(NimBLECharacteristic *pChar) override
+    void onWrite(NimBLECharacteristic *pChar, NimBLEConnInfo &connInfo) override
     {
         std::string val = pChar->getValue();
         if (val.length() >= 1 && cmd_callback)
@@ -72,6 +72,10 @@ bool ble_init(CmdCallback on_command)
 
     NimBLEAdvertising *pAdv = NimBLEDevice::getAdvertising();
     pAdv->addServiceUUID(DATA_SERVICE_UUID);
+    pAdv->setName(name);
+    pAdv->setMinInterval(32);   // 20ms (32 * 0.625ms) — fast advertising
+    pAdv->setMaxInterval(64);   // 40ms — improves connection reliability
+    pAdv->enableScanResponse(true);
     pAdv->start();
 
     Serial.printf("BLE: Advertising as '%s'\n", name);
