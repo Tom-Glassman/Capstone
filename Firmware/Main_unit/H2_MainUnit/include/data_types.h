@@ -23,7 +23,7 @@ struct __attribute__((packed)) CapDataPacket
 struct __attribute__((packed)) BodyDataPacket
 {
     uint32_t time;           // ms since exercise start
-    uint16_t emg_data;       // raw EMG sensor data
+    int32_t emg_data[6];     // raw EMG readings (24-bit signed, left-aligned in 32-bit int)
     uint8_t  status;         // system status code
 };
 

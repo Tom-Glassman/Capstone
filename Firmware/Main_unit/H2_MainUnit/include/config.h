@@ -22,11 +22,10 @@
 #define CAP_PACKET_SIZE 14
 
 // ADS1299 SPI Pins
-#define ADS_PIN_MOSI   0
-#define ADS_PIN_MISO   2
-#define ADS_PIN_SCLK   4
-#define ADS_PIN_CS     1
-#define ADS_PIN_DRDY   26
-#define ADS_PIN_RESET  5
+#define ADS_PIN_MOSI   0    // DIN
+#define ADS_PIN_MISO   2    // DOUT
+#define ADS_PIN_SCLK   4    // SCLK
+#define ADS_PIN_CS     1    // CS
+#define ADS_PIN_DRDY   26   // DRDY
 
 #endif // CONFIG_H

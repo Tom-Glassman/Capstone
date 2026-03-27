@@ -6,6 +6,8 @@
 #include "ads1299.h"
 
 static String serial_buffer = "";
+static bool ads_ok = false;
+static bool emg_streaming = false;
 
 // Print a decoded CapDataPacket to the console
 void print_cap_packet(uint8_t cap_id, const uint8_t *data, uint8_t len)
@@ -127,6 +129,9 @@ void print_help()
     Serial.println("  stop <device>       - Stop continuous data");
     Serial.println("  hex <byte>          - Send raw hex byte (e.g. hex 7A)");
     Serial.println("  status              - Show connection status");
+    Serial.println("  emg                 - Start streaming EMG data");
+    Serial.println("  emg_stop            - Stop streaming EMG data");
+    Serial.println("  emg_read            - Read single EMG frame");
     Serial.println("  help                - Show this menu");
     Serial.println();
     Serial.println("  Devices: cap1, cap2, caps, system");
@@ -146,6 +151,7 @@ uint8_t parse_device(const String &dev)
     return 0xFF; // invalid
 }
 
+/****************************FOR TESTING******************* */
 // Process a complete serial command line
 void process_serial_command(const String &line)
 {
@@ -196,6 +202,41 @@ void process_serial_command(const String &line)
         uint8_t raw = (uint8_t)strtol(arg_str.c_str(), nullptr, 16);
         send_command(raw);
     }
+    else if (cmd_str == "emg")
+    {
+        if (!ads_ok)
+        {
+            Serial.println("ADS1299 not initialized!");
+            return;
+        }
+        emg_streaming = true;
+        Serial.println("EMG streaming started. Type 'emg_stop' to stop.");
+    }
+    else if (cmd_str == "emg_stop")
+    {
+        emg_streaming = false;
+        Serial.println("EMG streaming stopped.");
+    }
+    else if (cmd_str == "emg_read")
+    {
+        if (!ads_ok)
+        {
+            Serial.println("ADS1299 not initialized!");
+            return;
+        }
+        ADS1299_Frame frame = ads1299_read_frame();
+        if (frame.valid)
+        {
+            Serial.printf("Status: 0x%06X | ", frame.status);
+            for (int ch = 0; ch < frame.num_channels; ch++)
+                Serial.printf("CH%d: %ld ", ch + 1, frame.channel[ch]);
+            Serial.println();
+        }
+        else
+        {
+            Serial.println("ADS1299: No data ready (timeout)");
+        }
+    }
     else if (cmd_str == "conn_test" || cmd_str == "ping" || cmd_str == "run" || cmd_str == "stop")
     {
         if (arg_str.length() == 0)
@@ -234,6 +275,18 @@ void setup()
     delay(1000);
     Serial.println("\n=== Main Unit (ESP32-H2) - Terminal Mode ===");
 
+    ads1299_init_hardware();
+    if (ads1299_begin())
+    {
+        ads_ok = true;
+        uint8_t id = ads1299_read_register(ADS1299_REG_ID);
+        Serial.printf("ADS1299 initialized OK (ID: 0x%02X)\n", id);
+    }
+    else
+    {
+        Serial.println("ADS1299 init FAILED — EMG commands disabled");
+    }
+
     // BLE server first (calls NimBLEDevice::init)
     ble_server_init(on_app_command);
 
@@ -248,6 +301,20 @@ void loop()
 {
     // Keep cap connections alive (scan + reconnect)
     ble_client_update();
+
+    // Stream EMG data when active
+    if (emg_streaming && ads_ok && ads1299_data_ready())
+    {
+        ADS1299_Frame frame = ads1299_read_frame();
+        if (frame.valid)
+        {
+            // Print as CSV-style: timestamp, ch1, ch2, ..., ch8
+            Serial.printf("%lu", millis());
+            for (int ch = 0; ch < frame.num_channels; ch++)
+                Serial.printf(",%ld", frame.channel[ch]);
+            Serial.println();
+        }
+    }
 
     // Read serial input character-by-character
     while (Serial.available())
