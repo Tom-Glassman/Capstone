@@ -1,77 +1,92 @@
 #include "imu_sensor.h"
 #include "config.h"
-#include <Wire.h>
+#include <SPI.h>
 #include <math.h>
 #include <Arduino.h>
-
 
 static float initial_pitch = 0.0f;
 static bool calibrated = false;
 
-static uint8_t i2c_read_reg(uint8_t reg) 
+// ISM330IS SPI protocol:
+// Byte 0: bit7 = R(1)/W(0), bits[6:0] = register address
+// Byte 1+: data (read or write)
+
+static uint8_t spi_read_reg(uint8_t reg)
 {
-    Wire.beginTransmission(IMU_ADDR);
-    Wire.write(reg);
-    Wire.endTransmission(false);
-    Wire.requestFrom((uint8_t)IMU_ADDR, (uint8_t)1);
-    return Wire.read();
+    digitalWrite(IMU_PIN_CS, LOW);
+    SPI.transfer(reg | 0x80);  // Set bit 7 for read
+    uint8_t val = SPI.transfer(0x00);
+    digitalWrite(IMU_PIN_CS, HIGH);
+    return val;
 }
 
-static void i2c_write_reg(uint8_t reg, uint8_t val) 
+static void spi_write_reg(uint8_t reg, uint8_t val)
 {
-    Wire.beginTransmission(IMU_ADDR);
-    Wire.write(reg);
-    Wire.write(val);
-    Wire.endTransmission();
+    digitalWrite(IMU_PIN_CS, LOW);
+    SPI.transfer(reg & 0x7F);  // Clear bit 7 for write
+    SPI.transfer(val);
+    digitalWrite(IMU_PIN_CS, HIGH);
 }
 
-static void i2c_read_bytes(uint8_t reg, uint8_t *buf, uint8_t len) 
+static void spi_read_bytes(uint8_t reg, uint8_t *buf, uint8_t len)
 {
-    Wire.beginTransmission(IMU_ADDR);
-    Wire.write(reg);
-    Wire.endTransmission(false);
-    Wire.requestFrom((uint8_t)IMU_ADDR, len);
-
-    for (uint8_t i = 0; i < len; i++) 
+    digitalWrite(IMU_PIN_CS, LOW);
+    SPI.transfer(reg | 0x80);  // Read, auto-increment is default on ISM330IS
+    for (uint8_t i = 0; i < len; i++)
     {
-        buf[i] = Wire.read();
+        buf[i] = SPI.transfer(0x00);
     }
+    digitalWrite(IMU_PIN_CS, HIGH);
 }
 
-bool imu_init() 
+bool imu_init()
 {
-    Wire.begin(I2C_SDA_PIN, I2C_SCL_PIN, I2C_FREQ);
+    pinMode(IMU_PIN_CS, OUTPUT);
+    digitalWrite(IMU_PIN_CS, HIGH);
+
+    // INT pins as inputs (optional — for future use)
+    pinMode(IMU_PIN_INT1, INPUT);
+    pinMode(IMU_PIN_INT2, INPUT);
+
+    SPI.begin(IMU_PIN_SCLK, IMU_PIN_MISO, IMU_PIN_MOSI);
+    SPI.beginTransaction(SPISettings(4000000, MSBFIRST, SPI_MODE3));
+    // ISM330IS supports SPI mode 0 and 3, up to 10 MHz
+
+    delay(10);  // Let SPI settle after init
 
     // Check WHO_AM_I
-    uint8_t id = i2c_read_reg(REG_WHO_AM_I);
-    if (id != ISM330IS_ID) 
+    uint8_t id = spi_read_reg(REG_WHO_AM_I);
+    if (id != ISM330IS_ID)
     {
         Serial.printf("IMU WHO_AM_I mismatch: got 0x%02X, expected 0x%02X\n", id, ISM330IS_ID);
         return false;
     }
 
     // Software reset
-    i2c_write_reg(REG_CTRL3_C, 0x01);
+    spi_write_reg(REG_CTRL3_C, 0x01);
     delay(10);
+
+    // After reset, SPI mode bit (SIM) in CTRL3_C defaults to 0 = 4-wire SPI (correct for us)
+    // IF_INC bit (auto-increment) also defaults to 1 (correct for burst reads)
 
     // Accel: 208 Hz, ±4g
     // CTRL1_XL = 0x58 -> ODR=208Hz(0101), FS=±4g(10), LPF2_XL_EN=0
-    i2c_write_reg(REG_CTRL1_XL, 0x58);
+    spi_write_reg(REG_CTRL1_XL, 0x58);
 
     // Gyro: 208 Hz, ±500 dps
     // CTRL2_G = 0x54 -> ODR=208Hz(0101), FS=500dps(01)
-    i2c_write_reg(REG_CTRL2_G, 0x54);
+    spi_write_reg(REG_CTRL2_G, 0x54);
 
     delay(50);  // Let sensor stabilize
 
-    Serial.println("IMU initialized OK");
+    Serial.println("IMU initialized OK (SPI)");
     return true;
 }
 
-bool imu_read(ImuData &data) 
+bool imu_read(ImuData &data)
 {
     uint8_t buf[12];
-    i2c_read_bytes(REG_OUTX_L_G, buf, 12);
+    spi_read_bytes(REG_OUTX_L_G, buf, 12);
 
     // Gyro
     data.gyro_x = (int16_t)(buf[1] << 8 | buf[0]);
@@ -86,7 +101,7 @@ bool imu_read(ImuData &data)
     return true;
 }
 
-void imu_calibrate() 
+void imu_calibrate()
 {
     ImuData data;
     if (!imu_read(data)) return;
@@ -99,7 +114,7 @@ void imu_calibrate()
     Serial.printf("IMU calibrated. Initial pitch: %.3f rad\n", initial_pitch);
 }
 
-ProcessedImu imu_process(const ImuData &data) 
+ProcessedImu imu_process(const ImuData &data)
 {
     ProcessedImu out;
 

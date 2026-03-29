@@ -8,13 +8,18 @@
 // Change to 2 for Bar Cap 2
 #define CAP_ID 1
 
-// --- I2C Pins (for ISM330IS) ---
-#define I2C_SDA_PIN 21  // IO1
-#define I2C_SCL_PIN 22  // IO8
-#define I2C_FREQ 400000
+// --- SPI Pins (for ISM330IS) ---
+#define IMU_PIN_MOSI   0   // SPI MOSI -> IO0
+#define IMU_PIN_CS     1   // SPI CS   -> IO1
+#define IMU_PIN_MISO   2   // SPI MISO -> IO2
+#define IMU_PIN_SCLK   4   // SPI SCK  -> IO4
+// RESET tied to ESP EN — both reset together
+
+// --- IMU Interrupt Pins ---
+#define IMU_PIN_INT1   10  // INT1 -> IO10
+#define IMU_PIN_INT2   11  // INT2 -> IO11
 
 // --- IMU Config ---
-#define IMU_ADDR 0x6B
 #define IMU_SAMPLE_RATE_HZ 208
 
 // --- BLE Config ---
