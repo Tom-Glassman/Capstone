@@ -18,24 +18,25 @@ struct __attribute__((packed)) CapDataPacket
 };
 
 // --- Body System Data Packet ---
-// Sent from Body System to Main Unit (UART)
-// Total: 7 bytes (may grow with more EMG sensors)
+// EMG data from ADS1299 on Main Unit
+// Total: 29 bytes (4 + 6*4 + 1)
 struct __attribute__((packed)) BodyDataPacket
 {
     uint32_t time;           // ms since exercise start
-    int32_t emg_data[6];     // raw EMG readings (24-bit signed, left-aligned in 32-bit int)
+    int32_t emg_data[6];     // raw EMG readings (24-bit signed, stored in 32-bit)
     uint8_t  status;         // system status code
 };
 
 // --- Main Unit Aggregate Packet ---
 // Sent from Main Unit to App via BLE
+// Total: 4 + 14 + 14 + 29 + 1 = 62 bytes
 struct __attribute__((packed)) MainUnitPacket
 {
-    uint32_t time;           // ms since exercise start
-    uint8_t  cap1_data[14];  // raw bytes from cap 1
-    uint8_t  cap2_data[14];  // raw bytes from cap 2
-    uint8_t  body_data[7];   // raw bytes from body system
-    uint8_t  status;         // main unit status code
+    uint32_t time;                                 // ms since exercise start
+    uint8_t  cap1_data[sizeof(CapDataPacket)];     // raw bytes from cap 1 (14)
+    uint8_t  cap2_data[sizeof(CapDataPacket)];     // raw bytes from cap 2 (14)
+    uint8_t  body_data[sizeof(BodyDataPacket)];    // EMG data (29)
+    uint8_t  status;                               // main unit status code
 };
 
 // --- Status Codes ---

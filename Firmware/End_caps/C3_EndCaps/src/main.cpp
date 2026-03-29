@@ -94,18 +94,20 @@ void setup()
 
 void loop()
 {
-    if (!ble_is_connected())
-    {
-        delay(100);
-        return;
-    }
+    /*****Comment from here for direct IMU data to Serial******/
+    // if (!ble_is_connected())
+    // {
+    //     delay(100);
+    //     return;
+    // }
 
-    // Only send data when commanded
-    if (!running && !send_once)
-    {
-        delay(10);
-        return;
-    }
+    // // Only send data when commanded
+    // if (!running && !send_once)
+    // {
+    //     delay(10);
+    //     return;
+    // }
+    /************To Here. Will run at 10 HZ**************************** */
 
     // Read and process IMU
     ImuData raw;

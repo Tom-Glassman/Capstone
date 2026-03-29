@@ -9,6 +9,51 @@ static String serial_buffer = "";
 static bool ads_ok = false;
 static bool emg_streaming = false;
 
+// --- Synced run state ---
+static bool synced_running = false;
+static uint32_t synced_start_ms = 0;
+
+// Latest cap data (updated asynchronously by BLE notifications)
+static CapDataPacket latest_cap1 = {};
+static CapDataPacket latest_cap2 = {};
+static bool cap1_fresh = false;
+static bool cap2_fresh = false;
+
+// Latest EMG data
+static BodyDataPacket latest_body = {};
+static bool body_fresh = false;
+
+// Print a fully assembled MainUnitPacket
+void print_main_unit_packet(const MainUnitPacket &pkt)
+{
+    CapDataPacket c1, c2;
+    BodyDataPacket body;
+    memcpy(&c1, pkt.cap1_data, sizeof(CapDataPacket));
+    memcpy(&c2, pkt.cap2_data, sizeof(CapDataPacket));
+    memcpy(&body, pkt.body_data, sizeof(BodyDataPacket));
+
+    Serial.println("=============== MainUnitPacket ===============");
+    Serial.printf("  Time           : %lu ms\n", (unsigned long)pkt.time);
+    Serial.printf("  Status         : 0x%02X\n", pkt.status);
+    Serial.println("  --- Cap 1 ---");
+    Serial.printf("    Bar Tilt     : %.3f rad\n", c1.bar_tilt / 1000.0f);
+    Serial.printf("    Vert Accel   : %.2f m/s^2\n", c1.vert_accel / 100.0f);
+    Serial.printf("    Horiz Accel  : %.2f m/s^2\n", c1.horiz_accel / 100.0f);
+    Serial.printf("    Lateral Accel: %.2f m/s^2\n", c1.lateral_accel / 100.0f);
+    Serial.printf("    Status       : 0x%02X\n", c1.status);
+    Serial.println("  --- Cap 2 ---");
+    Serial.printf("    Bar Tilt     : %.3f rad\n", c2.bar_tilt / 1000.0f);
+    Serial.printf("    Vert Accel   : %.2f m/s^2\n", c2.vert_accel / 100.0f);
+    Serial.printf("    Horiz Accel  : %.2f m/s^2\n", c2.horiz_accel / 100.0f);
+    Serial.printf("    Lateral Accel: %.2f m/s^2\n", c2.lateral_accel / 100.0f);
+    Serial.printf("    Status       : 0x%02X\n", c2.status);
+    Serial.println("  --- EMG (uV) ---");
+    for (int i = 0; i < 6; i++)
+        Serial.printf("    CH%d: %.2f\n", i + 1, body.emg_data[i] * 0.02235f);
+    Serial.printf("    Status       : 0x%02X\n", body.status);
+    Serial.println("==============================================");
+}
+
 // Print a decoded CapDataPacket to the console
 void print_cap_packet(uint8_t cap_id, const uint8_t *data, uint8_t len)
 {
@@ -36,6 +81,25 @@ void print_cap_packet(uint8_t cap_id, const uint8_t *data, uint8_t len)
 // Called when a Bar Cap sends data via BLE notification
 void on_cap_data(uint8_t cap_id, const uint8_t *data, uint8_t len)
 {
+    if (len < sizeof(CapDataPacket)) return;
+
+    // During synced run, buffer data silently
+    if (synced_running)
+    {
+        if (cap_id == 1)
+        {
+            memcpy(&latest_cap1, data, sizeof(CapDataPacket));
+            cap1_fresh = true;
+        }
+        else if (cap_id == 2)
+        {
+            memcpy(&latest_cap2, data, sizeof(CapDataPacket));
+            cap2_fresh = true;
+        }
+        return;
+    }
+
+    // Normal mode — print human-readable
     Serial.printf("\n[Cap %d] Data received (%d bytes)\n", cap_id, len);
     print_cap_packet(cap_id, data, len);
 }
@@ -129,6 +193,8 @@ void print_help()
     Serial.println("  stop <device>       - Stop continuous data");
     Serial.println("  hex <byte>          - Send raw hex byte (e.g. hex 7A)");
     Serial.println("  status              - Show connection status");
+    Serial.println("  run_synced          - Start synced run (paired cap data)");
+    Serial.println("  stop_synced         - Stop synced run");
     Serial.println("  emg                 - Start streaming EMG data");
     Serial.println("  emg_stop            - Stop streaming EMG data");
     Serial.println("  emg_read            - Read single EMG frame");
@@ -201,6 +267,61 @@ void process_serial_command(const String &line)
         }
         uint8_t raw = (uint8_t)strtol(arg_str.c_str(), nullptr, 16);
         send_command(raw);
+    }
+    else if (cmd_str == "run_synced")
+    {
+        if (synced_running)
+        {
+            Serial.println("Already running. Use 'stop_synced' first.");
+            return;
+        }
+
+        // Clear buffers
+        memset(&latest_cap1, 0, sizeof(latest_cap1));
+        memset(&latest_cap2, 0, sizeof(latest_cap2));
+        memset(&latest_body, 0, sizeof(latest_body));
+        cap1_fresh = false;
+        cap2_fresh = false;
+        body_fresh = false;
+
+        // Send RUN to both caps back-to-back for minimal start offset
+        uint8_t run_cmd = MAKE_CMD(DEV_BOTH_CAPS, CMD_RUN);
+        bool c1 = ble_client_cap1_connected();
+        bool c2 = ble_client_cap2_connected();
+
+        if (!c1 && !c2)
+        {
+            Serial.println("No caps connected!");
+            return;
+        }
+
+        if (c1) ble_client_send_cmd_cap1(run_cmd);
+        if (c2) ble_client_send_cmd_cap2(run_cmd);
+
+        synced_start_ms = millis();
+        synced_running = true;
+
+        Serial.printf("Synced run started (%s%s%s). Waiting for paired data...\n",
+                       c1 ? "Cap1" : "", (c1 && c2) ? "+" : "", c2 ? "Cap2" : "");
+        Serial.println("Type 'stop_synced' to stop.");
+    }
+    else if (cmd_str == "stop_synced")
+    {
+        if (!synced_running)
+        {
+            Serial.println("Not running.");
+            return;
+        }
+
+        synced_running = false;
+
+        // Send STOP to both caps
+        uint8_t stop_cmd = MAKE_CMD(DEV_BOTH_CAPS, CMD_STOP);
+        if (ble_client_cap1_connected()) ble_client_send_cmd_cap1(stop_cmd);
+        if (ble_client_cap2_connected()) ble_client_send_cmd_cap2(stop_cmd);
+
+        uint32_t duration = millis() - synced_start_ms;
+        Serial.printf("Synced run stopped. Duration: %lu ms\n", (unsigned long)duration);
     }
     else if (cmd_str == "emg")
     {
@@ -302,13 +423,68 @@ void loop()
     // Keep cap connections alive (scan + reconnect)
     ble_client_update();
 
+    // collect EMG, pair with cap data, build MainUnitPacket
+    if (synced_running)
+    {
+        // update body buffer whenever a new sample is ready
+        if (ads_ok && ads1299_data_ready())
+        {
+            ADS1299_Frame frame = ads1299_read_frame();
+            if (frame.valid)
+            {
+                latest_body.time = millis() - synced_start_ms;
+                for (int i = 0; i < 6; i++)
+                    latest_body.emg_data[i] = frame.channel[i];
+                latest_body.status = STATUS_OK;
+                body_fresh = true;
+            }
+        }
+
+        // Check if we have a complete set of data
+        bool c1 = ble_client_cap1_connected();
+        bool c2 = ble_client_cap2_connected();
+
+        bool caps_ready = false;
+        if (c1 && c2)
+            caps_ready = cap1_fresh && cap2_fresh;
+        else if (c1)
+            caps_ready = cap1_fresh;
+        else if (c2)
+            caps_ready = cap2_fresh;
+
+        // Assemble and print MainUnitPacket when caps + EMG are all fresh
+        bool emg_ready = body_fresh || !ads_ok;  // Skip EMG requirement if ADS not available
+        if (caps_ready && emg_ready)
+        {
+            MainUnitPacket pkt = {};
+            pkt.time = millis() - synced_start_ms;
+
+            // Pack cap data as raw bytes
+            memcpy(pkt.cap1_data, &latest_cap1, sizeof(CapDataPacket));
+            memcpy(pkt.cap2_data, &latest_cap2, sizeof(CapDataPacket));
+
+            // Pack body/EMG data
+            memcpy(pkt.body_data, &latest_body, sizeof(BodyDataPacket));
+
+            // Compute overall status
+            pkt.status = STATUS_OK;
+            if (!c1) pkt.status = STATUS_DC_C1;
+            else if (!c2) pkt.status = STATUS_DC_C2;
+
+            print_main_unit_packet(pkt);
+
+            cap1_fresh = false;
+            cap2_fresh = false;
+            body_fresh = false;
+        }
+    }
+
     // Stream EMG data when active
     if (emg_streaming && ads_ok && ads1299_data_ready())
     {
         ADS1299_Frame frame = ads1299_read_frame();
         if (frame.valid)
         {
-            // Print as CSV-style: timestamp, ch1, ch2, ..., ch8
             Serial.printf("%lu", millis());
             for (int ch = 0; ch < frame.num_channels; ch++)
                 Serial.printf(",%ld", frame.channel[ch]);
