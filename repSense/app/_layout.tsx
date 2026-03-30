@@ -2,6 +2,7 @@ import { Stack, useSegments, router } from "expo-router";
 import { useEffect, useState } from 'react';
 import './globals.css';
 import { AuthProvider, useAuth } from "@/context/AuthContext";
+import { BLEProvider } from "@/context/BLEContext";
 
 function RootLayoutNav() {
   const { isAuthenticated } = useAuth();
@@ -35,7 +36,9 @@ function RootLayoutNav() {
 export default function RootLayout() {
   return (
       <AuthProvider>
-        <RootLayoutNav />
+          <BLEProvider>
+              <RootLayoutNav />
+          </BLEProvider>
       </AuthProvider>
   );
 }

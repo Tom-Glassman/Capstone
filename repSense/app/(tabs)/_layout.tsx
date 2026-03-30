@@ -66,9 +66,9 @@ const _Layout = () => {
                 }}
             />
             <Tabs.Screen
-                name="lift/index"
+                name="lift"
                 options={{
-                    href: "/lift",
+                    href: "/(tabs)/lift",
                     title: 'Lift',
                     tabBarIconStyle :{
                         alignItems:'center',
@@ -80,7 +80,7 @@ const _Layout = () => {
                         justifyContent: 'center',
                         top: "15%"
                     },
-                    headerShown: true,
+                    headerShown: false,
                     tabBarIcon: ({ color}) =>
                         <MaterialCommunityIcons
                             size = {28}

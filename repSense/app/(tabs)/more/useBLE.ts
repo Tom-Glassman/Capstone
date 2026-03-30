@@ -35,7 +35,7 @@ function useBLE(): BluetoothLowEnergyApi {
                 console.log(error)
             }
             if (device
-                 && device.name?.includes("Bar")
+                 && device.name?.includes("")
             ) {
                 setAllDevices((prevState) => {
                     if (!isDuplicateDevice(prevState, device)) {
