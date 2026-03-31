@@ -16,16 +16,16 @@ bool ispu_load() {
                 i2c_write_reg(ops[i].address, ops[i].data);  // write over I2C
                 break;
             case MEMS_CONF_OP_TYPE_DELAY:
-                delay(ops[i].data);                           // wait
+                delay(ops[i].data); // wait
                 break;
             case MEMS_CONF_OP_TYPE_POLL_SET:
                 while ((i2c_read_reg(ops[i].address) & ops[i].data) != ops[i].data) {
-                    delay(1);                                  // wait for bits to set
+                    delay(1); // wait for bits to set
                 }
                 break;
             case MEMS_CONF_OP_TYPE_POLL_RESET:
                 while ((i2c_read_reg(ops[i].address) & ops[i].data) != 0) {
-                    delay(1);                                  // wait for bits to clear
+                    delay(1);  // wait for bits to clear
                 }
                 break;
         }
