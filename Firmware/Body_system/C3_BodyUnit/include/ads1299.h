@@ -3,7 +3,11 @@
 
 #include <cstdint>
 
+<<<<<<< HEAD
 // SPI Pins. Set with the actual pins being used 
+=======
+// SPI Pins 
+>>>>>>> embedded-ml-dev
 #define ADS_SCLK_PIN    4
 #define ADS_MISO_PIN    5
 #define ADS_MOSI_PIN    6

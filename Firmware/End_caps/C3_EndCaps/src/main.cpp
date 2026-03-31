@@ -4,11 +4,13 @@
 #include "imu_sensor.h"
 #include "command_helper.h"
 #include "bluetooth_comm.h"
+#include "ispu_loader.h"
 
 static bool running = false;       // true when RUN command active
 static bool send_once = false;     // true for single PING/CONN_TEST response
 static uint8_t system_status = STATUS_OK;
 static uint32_t exercise_start_ms = 0;
+static uint32_t last_tick = 0;
 
 // Build the data packet from processed IMU readings
 CapDataPacket build_packet(const ProcessedImu &imu)
@@ -83,6 +85,12 @@ void setup()
 
     imu_calibrate();
 
+    // Init ISPU
+    if (!ispu_load()) {
+        Serial.println("ISPU load failed");
+        return;
+    }
+
     // Init BLE
     if (!ble_init(on_command))
     {
@@ -94,21 +102,32 @@ void setup()
 
 void loop()
 {
-    /*****Comment from here for direct IMU data to Serial******/
-    // if (!ble_is_connected())
-    // {
-    //     delay(100);
-    //     return;
-    // }
+    //removed for testing 
+    /*
+    if (!ble_is_connected()) 
+    {
+        delay(100);
+        return;
+    }
 
-    // // Only send data when commanded
-    // if (!running && !send_once)
-    // {
-    //     delay(10);
-    //     return;
-    // }
-    /************To Here. Will run at 10 HZ**************************** */
+    // Only send data when commanded, removing for testing
 
+    if (!running && !send_once)
+    {
+        delay(10);
+        return;
+    }
+*/
+
+    //read ISPU output, only process if new data available. rn for debugging just print
+    
+
+    IspuOutput ispu = ispu_read_output();
+    if (ispu.tick != last_tick) {
+        last_tick = ispu.tick;
+        Serial.printf("tick:%lu ax:%d ay:%d az:%d gx:%d gy:%d gz:%d\n", ispu.tick, ispu.accel_x, ispu.accel_y, ispu.accel_z, ispu.gyro_x, ispu.gyro_y, ispu.gyro_z);
+    }
+/*
     // Read and process IMU
     ImuData raw;
     if (imu_read(raw))
@@ -133,8 +152,9 @@ void loop()
                 last_log = millis();
             }
         }
-    }   
-
+    }
+*/
+    // Clear single-shot flag after one send
     if (send_once)
     {
         send_once = false;

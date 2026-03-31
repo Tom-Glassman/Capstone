@@ -8,7 +8,7 @@
 static float initial_pitch = 0.0f;
 static bool calibrated = false;
 
-static uint8_t i2c_read_reg(uint8_t reg) 
+uint8_t i2c_read_reg(uint8_t reg) 
 {
     Wire.beginTransmission(IMU_ADDR);
     Wire.write(reg);
@@ -17,7 +17,7 @@ static uint8_t i2c_read_reg(uint8_t reg)
     return Wire.read();
 }
 
-static void i2c_write_reg(uint8_t reg, uint8_t val) 
+void i2c_write_reg(uint8_t reg, uint8_t val) 
 {
     Wire.beginTransmission(IMU_ADDR);
     Wire.write(reg);
@@ -25,7 +25,7 @@ static void i2c_write_reg(uint8_t reg, uint8_t val)
     Wire.endTransmission();
 }
 
-static void i2c_read_bytes(uint8_t reg, uint8_t *buf, uint8_t len) 
+void i2c_read_bytes(uint8_t reg, uint8_t *buf, uint8_t len) 
 {
     Wire.beginTransmission(IMU_ADDR);
     Wire.write(reg);
