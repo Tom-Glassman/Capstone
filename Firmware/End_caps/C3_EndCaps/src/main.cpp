@@ -72,24 +72,36 @@ void setup()
 {
     Serial.begin(115200);
     delay(1000);
-    Serial.printf("\n=== Bar Cap %d Starting ===\n", CAP_ID);
+
+    Serial.printf("\n=== Cap %d Starting ===\n", CAP_ID);
+
+    delay (1000);
 
     // Init IMU
-    if (!imu_init())
-    {
-        system_status = STATUS_IMU_ERR;
-        Serial.println("ERROR: IMU init failed!");
-    }
+    Serial.println("Init IMU sensor...\n");
+    delay (1000);
 
-    imu_calibrate();
 
-    // Init BLE
-    if (!ble_init(on_command))
-    {
-        Serial.println("ERROR: BLE init failed!");
-    }
+    // if (!imu_init())
+    // {
+    //     system_status = STATUS_IMU_ERR;
+    //     Serial.println("ERROR: IMU init failed!");
+    // }
 
-    Serial.println("Setup complete. Waiting for connection...");
+    // Serial.println("Calibrating IMU...");
+    // delay(1000);
+
+    // imu_calibrate();
+
+    // Serial.println("IMU calibration complete.");
+    // delay(1000);
+    // // Init BLE
+    // if (!ble_init(on_command))
+    // {
+    //     Serial.println("ERROR: BLE init failed!");
+    // }
+
+    // Serial.println("Setup complete. Waiting for connection...");
 }
 
 void loop()
@@ -109,44 +121,46 @@ void loop()
     // }
     /************To Here. Will run at 10 HZ**************************** */
 
-    // Read and process IMU
-    ImuData raw;
-    if (imu_read(raw))
-    {
-        ProcessedImu p_data = imu_process(raw);
+    // // Read and process IMU
+    // ImuData raw;
+    // if (imu_read(raw))
+    // {
+    //     ProcessedImu p_data = imu_process(raw);
 
-        // Build and send packet
-        CapDataPacket pkt = build_packet(p_data);
-        ble_send_data((uint8_t *)&pkt, sizeof(pkt));
+    //     // Build and send packet
+    //     CapDataPacket pkt = build_packet(p_data);
+    //     ble_send_data((uint8_t *)&pkt, sizeof(pkt));
 
-        if (running)
-        {
-            // Log at reduced rate for debugging (every ~1s)
-            static uint32_t last_log = 0;
-            if (millis() - last_log > 1000)
-            {
-                Serial.printf("tilt=%.3f | ax=%.2f ay=%.2f az=%.2f m/s^2\n",
-                    p_data.bar_tilt / 1000.0f,
-                    p_data.accel_x / 100.0f,
-                    p_data.accel_y / 100.0f,
-                    p_data.accel_z / 100.0f);
-                last_log = millis();
-            }
-        }
-    }   
+    //     if (running)
+    //     {
+    //         // Log at reduced rate for debugging (every ~1s)
+    //         static uint32_t last_log = 0;
+    //         if (millis() - last_log > 1000)
+    //         {
+    //             Serial.printf("tilt=%.3f | ax=%.2f ay=%.2f az=%.2f m/s^2\n",
+    //                 p_data.bar_tilt / 1000.0f,
+    //                 p_data.accel_x / 100.0f,
+    //                 p_data.accel_y / 100.0f,
+    //                 p_data.accel_z / 100.0f);
+    //             last_log = millis();
+    //         }
+    //     }
+    // }   
 
-    if (send_once)
-    {
-        send_once = false;
-    }
+    // if (send_once)
+    // {
+    //     send_once = false;
+    // }
 
-    // ~200 Hz sample rate when running
-    if (running)
-    {
-        delay(5);
-    }
-    else
-    {
-        delay(100);
-    }
+    // // ~200 Hz sample rate when running
+    // if (running)
+    // {
+    //     delay(5);
+    // }
+    // else
+    // {
+    //     delay(100);
+    // }
+
+     digitalWrite(IMU_PIN_CS, HIGH);
 }

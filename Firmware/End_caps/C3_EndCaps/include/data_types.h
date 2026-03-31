@@ -3,7 +3,7 @@
 
 #include <cstdint>
 
-// --- Bar Cap Data Packet ---
+// Bar Cap Data Packet 
 // Sent from Bar Cap to Main Unit via BLE
 // Total: 14 bytes
 struct __attribute__((packed)) CapDataPacket
@@ -17,7 +17,7 @@ struct __attribute__((packed)) CapDataPacket
     uint8_t  status;         // system status code
 };
 
-// --- Body System Data Packet ---
+// Body System Data Packet 
 // Sent from Body System to Main Unit (UART)
 // Total: 7 bytes (may grow with more EMG sensors)
 struct __attribute__((packed)) BodyDataPacket
@@ -27,7 +27,7 @@ struct __attribute__((packed)) BodyDataPacket
     uint8_t  status;         // system status code
 };
 
-// --- Main Unit Aggregate Packet ---
+// Main Unit Aggregate Packet 
 // Sent from Main Unit to App via BLE
 struct __attribute__((packed)) MainUnitPacket
 {
@@ -38,7 +38,7 @@ struct __attribute__((packed)) MainUnitPacket
     uint8_t  status;         // main unit status code
 };
 
-// --- Status Codes ---
+// Status Codes 
 #define STATUS_OK           0x00
 #define STATUS_DC_C1        0x01  // Cap 1 Disconnected
 #define STATUS_DC_C2        0x02  // Cap 2 Disconnected
@@ -48,7 +48,7 @@ struct __attribute__((packed)) MainUnitPacket
 #define STATUS_NR_BODYSYS   0x06  // No response from Body System
 #define STATUS_IMU_ERR      0x10  // IMU sensor error
 
-// --- Command Byte Structure ---
+// Command Byte Structure 
 // Bit layout: [7] unused | [6:4] device | [3:0] command
 //
 // Device codes:

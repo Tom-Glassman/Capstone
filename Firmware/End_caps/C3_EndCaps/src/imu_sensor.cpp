@@ -7,24 +7,33 @@
 static float initial_pitch = 0.0f;
 static bool calibrated = false;
 
-// ISM330IS SPI protocol:
-// Byte 0: bit7 = R(1)/W(0), bits[6:0] = register address
-// Byte 1+: data (read or write)
+static uint8_t spi_transfer_byte(uint8_t tx)
+{
+    return SPI.transfer(tx);
+}
 
-static uint8_t spi_read_reg(uint8_t reg)
+static uint8_t read_register(uint8_t addr)
 {
     digitalWrite(IMU_PIN_CS, LOW);
-    SPI.transfer(reg | 0x80);  // Set bit 7 for read
+    SPI.transfer(addr | 0x80);  // Set bit 7 for read
+
+
+    delayMicroseconds(4);
+
     uint8_t val = SPI.transfer(0x00);
     digitalWrite(IMU_PIN_CS, HIGH);
+
     return val;
 }
 
-static void spi_write_reg(uint8_t reg, uint8_t val)
+static void write_register(uint8_t addr, uint8_t value)
 {
     digitalWrite(IMU_PIN_CS, LOW);
-    SPI.transfer(reg & 0x7F);  // Clear bit 7 for write
-    SPI.transfer(val);
+    spi_transfer_byte(addr & 0x7F);  // Clear bit 7 for write
+
+    delayMicroseconds(4);
+
+    spi_transfer_byte(value);
     digitalWrite(IMU_PIN_CS, HIGH);
 }
 
@@ -41,21 +50,49 @@ static void spi_read_bytes(uint8_t reg, uint8_t *buf, uint8_t len)
 
 bool imu_init()
 {
-    pinMode(IMU_PIN_CS, OUTPUT);
-    digitalWrite(IMU_PIN_CS, HIGH);
+    Serial.println("Initializing IMU...");
+    delay(1000);
 
-    // INT pins as inputs (optional — for future use)
+    pinMode(IMU_PIN_CS, OUTPUT);
+    
     pinMode(IMU_PIN_INT1, INPUT);
     pinMode(IMU_PIN_INT2, INPUT);
 
+    digitalWrite(IMU_PIN_INT1, LOW);
+    digitalWrite(IMU_PIN_INT2, LOW);
+
+
+    Serial.println("IMU Pin Mode...");
+    delay(1000);
+
+    Serial.println("IMU Digital Write High...");
+    delay(1000);
+    digitalWrite(IMU_PIN_CS, HIGH);
+
+    // INT pins as inputs (optional — for future use)
+    Serial.println("IMU Int Pins...");
+    delay(1000);
+
+
+
+        Serial.println(" IMU SPI Begin...");
+    delay(1000);
+
     SPI.begin(IMU_PIN_SCLK, IMU_PIN_MISO, IMU_PIN_MOSI);
-    SPI.beginTransaction(SPISettings(4000000, MSBFIRST, SPI_MODE3));
+
+        Serial.println("IMU Begin Transaction...");
+    delay(1000);
+
+    SPI.beginTransaction(SPISettings(2000000, MSBFIRST, SPI_MODE1));
     // ISM330IS supports SPI mode 0 and 3, up to 10 MHz
 
     delay(10);  // Let SPI settle after init
 
     // Check WHO_AM_I
-    uint8_t id = spi_read_reg(REG_WHO_AM_I);
+            Serial.println("Read WHO AM I...");
+    delay(1000);
+    uint8_t id = read_register(REG_WHO_AM_I);
+
     if (id != ISM330IS_ID)
     {
         Serial.printf("IMU WHO_AM_I mismatch: got 0x%02X, expected 0x%02X\n", id, ISM330IS_ID);
@@ -63,7 +100,10 @@ bool imu_init()
     }
 
     // Software reset
-    spi_write_reg(REG_CTRL3_C, 0x01);
+            Serial.println("IMU Software Reset...");
+    delay(1000);
+
+    write_register(REG_CTRL3_C, 0x01);
     delay(10);
 
     // After reset, SPI mode bit (SIM) in CTRL3_C defaults to 0 = 4-wire SPI (correct for us)
@@ -71,11 +111,18 @@ bool imu_init()
 
     // Accel: 208 Hz, ±4g
     // CTRL1_XL = 0x58 -> ODR=208Hz(0101), FS=±4g(10), LPF2_XL_EN=0
-    spi_write_reg(REG_CTRL1_XL, 0x58);
+            Serial.println("IMU Accel Config...");
+    delay(1000);
+
+    write_register(REG_CTRL1_XL, 0x58);
 
     // Gyro: 208 Hz, ±500 dps
     // CTRL2_G = 0x54 -> ODR=208Hz(0101), FS=500dps(01)
-    spi_write_reg(REG_CTRL2_G, 0x54);
+
+            Serial.println("IMU GYRO Config...");
+    delay(1000);
+
+    write_register(REG_CTRL2_G, 0x54);
 
     delay(50);  // Let sensor stabilize
 
