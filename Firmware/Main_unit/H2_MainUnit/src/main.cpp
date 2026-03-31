@@ -457,11 +457,34 @@ void loop()
         if (caps_ready && emg_ready)
         {
             MainUnitPacket pkt = {};
+
+            CapDataPacket c1_dummy = {};
+            c1_dummy.cap_id = 1;
+            c1_dummy.time = millis() - synced_start_ms;
+            c1_dummy.bar_tilt = 0;
+            c1_dummy.vert_accel = 0;
+            c1_dummy.horiz_accel = 0;
+            c1_dummy.lateral_accel = 0;
+            c1_dummy.status = 0xFF; // indicate dummy data
+
+            CapDataPacket c2_dummy = {};
+            c2_dummy.cap_id = 1;
+            c2_dummy.time = millis() - synced_start_ms;
+            c2_dummy.bar_tilt = 0;
+            c2_dummy.vert_accel = 0;
+            c2_dummy.horiz_accel = 0;
+            c2_dummy.lateral_accel = 0;
+            c2_dummy.status = 0xFF; // indicate dummy data
+
             pkt.time = millis() - synced_start_ms;
 
             // Pack cap data as raw bytes
-            memcpy(pkt.cap1_data, &latest_cap1, sizeof(CapDataPacket));
-            memcpy(pkt.cap2_data, &latest_cap2, sizeof(CapDataPacket));
+
+            memcpy(pkt.cap1_data, &c1_dummy, sizeof(CapDataPacket));
+            memcpy(pkt.cap2_data, &c2_dummy, sizeof(CapDataPacket));
+
+            // memcpy(pkt.cap1_data, &latest_cap1, sizeof(CapDataPacket));
+            // memcpy(pkt.cap2_data, &latest_cap2, sizeof(CapDataPacket));
 
             // Pack body/EMG data
             memcpy(pkt.body_data, &latest_body, sizeof(BodyDataPacket));

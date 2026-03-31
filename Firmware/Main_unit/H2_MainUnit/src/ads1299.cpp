@@ -94,7 +94,7 @@ bool ads1299_begin()
     // 0x00 = 1x, 0x10 = 2x, 0x20 = 4x, 0x30 = 6x, 0x40 = 8x, 0x50 = 12x, 0x60 = 24x
     for (uint8_t ch = 0; ch < num_channels; ch++)
     {
-        write_register(0x05 + ch, 0x60);  // CH1SET is at 0x05
+        write_register(0x05 + ch, 0x00);  // CH1SET is at 0x05
     }
 
     // Enable SRB1 as reference for all negative inputs (common for monopolar EMG)
