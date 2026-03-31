@@ -7,7 +7,7 @@ import glob
 import os
 
 BASE_DIR     = os.path.dirname(os.path.abspath(__file__))
-CSV_DIR      = os.path.join(BASE_DIR, "filtered_csvs")
+CSV_DIR      = os.path.join(BASE_DIR, "alexw_filtered_csv")
 OUTPUT_DIR   = os.path.join(BASE_DIR, "sets")
 SAMPLE_RATE  = 250
 RMS_WIN      = int(0.2 * SAMPLE_RATE)  # 200ms RMS window

@@ -5,8 +5,8 @@ import os
 import glob
 
 BASE_DIR    = os.path.dirname(os.path.abspath(__file__))
-CSV_DIR     = os.path.join(BASE_DIR, "output_csvs")
-OUTPUT_DIR  = os.path.join(BASE_DIR, "filtered_csvs")
+CSV_DIR     = os.path.join(BASE_DIR, "alexw_test_csv")
+OUTPUT_DIR  = os.path.join(BASE_DIR, "alexw_filtered_csv")
 
 SAMPLE_RATE = 250
 LOW_CUT     = 25    # Hz — sits above QRS energy
