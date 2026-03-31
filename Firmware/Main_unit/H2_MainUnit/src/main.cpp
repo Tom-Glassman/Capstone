@@ -8,6 +8,7 @@
 static String serial_buffer = "";
 static bool ads_ok = false;
 static bool emg_streaming = false;
+static bool csv_mode = false;
 
 // --- Synced run state ---
 static bool synced_running = false;
@@ -23,7 +24,7 @@ static bool cap2_fresh = false;
 static BodyDataPacket latest_body = {};
 static bool body_fresh = false;
 
-// Print a fully assembled MainUnitPacket
+// Print a fully assembled MainUnitPacket (human-readable)
 void print_main_unit_packet(const MainUnitPacket &pkt)
 {
     CapDataPacket c1, c2;
@@ -52,6 +53,28 @@ void print_main_unit_packet(const MainUnitPacket &pkt)
         Serial.printf("    CH%d: %.2f\n", i + 1, body.emg_data[i] * 0.02235f);
     Serial.printf("    Status       : 0x%02X\n", body.status);
     Serial.println("==============================================");
+}
+
+// Print a synced sample as a single CSV line (prefixed with DATA:)
+// Format: DATA:time,tilt1,tilt2,vertaccel1,vertaccel2,horizaccel1,horizaccel2,
+//               lateralaccel1,lateralaccel2,emgch1,...,emgch6
+void print_csv_line(const MainUnitPacket &pkt)
+{
+    CapDataPacket c1, c2;
+    BodyDataPacket body;
+    memcpy(&c1, pkt.cap1_data, sizeof(CapDataPacket));
+    memcpy(&c2, pkt.cap2_data, sizeof(CapDataPacket));
+    memcpy(&body, pkt.body_data, sizeof(BodyDataPacket));
+
+    Serial.printf("DATA:%lu,%.3f,%.3f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%ld,%ld,%ld,%ld,%ld,%ld\n",
+        (unsigned long)pkt.time,
+        c1.bar_tilt  / 1000.0f,    c2.bar_tilt  / 1000.0f,
+        c1.vert_accel / 100.0f,    c2.vert_accel / 100.0f,
+        c1.horiz_accel / 100.0f,   c2.horiz_accel / 100.0f,
+        c1.lateral_accel / 100.0f, c2.lateral_accel / 100.0f,
+        body.emg_data[0], body.emg_data[1], body.emg_data[2],
+        body.emg_data[3], body.emg_data[4], body.emg_data[5]
+    );
 }
 
 // Print a decoded CapDataPacket to the console
@@ -194,6 +217,7 @@ void print_help()
     Serial.println("  hex <byte>          - Send raw hex byte (e.g. hex 7A)");
     Serial.println("  status              - Show connection status");
     Serial.println("  run_synced          - Start synced run (paired cap data)");
+    Serial.println("  run_csv             - Start synced run (CSV output for logging)");
     Serial.println("  stop_synced         - Stop synced run");
     Serial.println("  emg                 - Start streaming EMG data");
     Serial.println("  emg_stop            - Stop streaming EMG data");
@@ -268,6 +292,42 @@ void process_serial_command(const String &line)
         uint8_t raw = (uint8_t)strtol(arg_str.c_str(), nullptr, 16);
         send_command(raw);
     }
+    else if (cmd_str == "run_csv")
+    {
+        if (synced_running)
+        {
+            Serial.println("Already running. Use 'stop_synced' first.");
+            return;
+        }
+
+        // Clear buffers
+        memset(&latest_cap1, 0, sizeof(latest_cap1));
+        memset(&latest_cap2, 0, sizeof(latest_cap2));
+        memset(&latest_body, 0, sizeof(latest_body));
+        cap1_fresh = false;
+        cap2_fresh = false;
+        body_fresh = false;
+
+        // Send RUN to both caps back-to-back for minimal start offset
+        uint8_t run_cmd = MAKE_CMD(DEV_BOTH_CAPS, CMD_RUN);
+        bool c1 = ble_client_cap1_connected();
+        bool c2 = ble_client_cap2_connected();
+
+        if (!c1 && !c2)
+        {
+            Serial.println("No caps connected!");
+            return;
+        }
+
+        if (c1) ble_client_send_cmd_cap1(run_cmd);
+        if (c2) ble_client_send_cmd_cap2(run_cmd);
+
+        synced_start_ms = millis();
+        synced_running = true;
+        csv_mode = true;
+
+        Serial.println("CSV_READY");
+    }
     else if (cmd_str == "run_synced")
     {
         if (synced_running)
@@ -314,6 +374,7 @@ void process_serial_command(const String &line)
         }
 
         synced_running = false;
+        csv_mode = false;
 
         // Send STOP to both caps
         uint8_t stop_cmd = MAKE_CMD(DEV_BOTH_CAPS, CMD_STOP);
@@ -457,11 +518,33 @@ void loop()
         if (caps_ready && emg_ready)
         {
             MainUnitPacket pkt = {};
+
+            CapDataPacket c1_dummy = {};
+            c1_dummy.cap_id = 1;
+            c1_dummy.time = millis() - synced_start_ms;
+            c1_dummy.bar_tilt = 0;
+            c1_dummy.vert_accel = 0;
+            c1_dummy.horiz_accel = 0;
+            c1_dummy.lateral_accel = 0;
+            c1_dummy.status = 0xFF; // indicate dummy data
+
+            CapDataPacket c2_dummy = {};
+            c2_dummy.cap_id = 1;
+            c2_dummy.time = millis() - synced_start_ms;
+            c2_dummy.bar_tilt = 0;
+            c2_dummy.vert_accel = 0;
+            c2_dummy.horiz_accel = 0;
+            c2_dummy.lateral_accel = 0;
+            c2_dummy.status = 0xFF; // indicate dummy data
+
             pkt.time = millis() - synced_start_ms;
 
             // Pack cap data as raw bytes
-            memcpy(pkt.cap1_data, &latest_cap1, sizeof(CapDataPacket));
-            memcpy(pkt.cap2_data, &latest_cap2, sizeof(CapDataPacket));
+            memcpy(pkt.cap1_data, &c1_dummy, sizeof(CapDataPacket));
+            memcpy(pkt.cap2_data, &c2_dummy, sizeof(CapDataPacket));
+
+            // memcpy(pkt.cap1_data, &latest_cap1, sizeof(CapDataPacket));
+            // memcpy(pkt.cap2_data, &latest_cap2, sizeof(CapDataPacket));
 
             // Pack body/EMG data
             memcpy(pkt.body_data, &latest_body, sizeof(BodyDataPacket));
@@ -471,7 +554,10 @@ void loop()
             if (!c1) pkt.status = STATUS_DC_C1;
             else if (!c2) pkt.status = STATUS_DC_C2;
 
-            print_main_unit_packet(pkt);
+            if (csv_mode)
+                print_csv_line(pkt);
+            else
+                print_main_unit_packet(pkt);
 
             cap1_fresh = false;
             cap2_fresh = false;
@@ -512,37 +598,3 @@ void loop()
 
     delay(1);
 }
-
-
-// void setup()
-// {
-//     Serial.begin(115200);
-//     delay(1000);
-//     // pinMode(LED_PIN, OUTPUT);
-//     Serial.println("\n=== Main Unit (ESP32-H2) ===");
-
-//     Serial.println("\n=== Main Unit (ESP32-H2) ===");
-
-//     ads1299_init_hardware();
-
-//     if (ads1299_begin())
-//     {
-//         Serial.println("ADS1299 initialized OK");
-//     }
-//     else
-//     {
-//         Serial.println("ADS1299 init FAILED");
-//     }
-
-//     Serial.println("ADS1299 ID: 0x" + String(ads1299_read_register(ADS1299_REG_ID), HEX));
-
-// }
-
-// void loop()
-// {
-//     // Serial.println("Hello world! ");
-//     // digitalWrite(LED_PIN, HIGH);
-//     // delay(500);
-//     // digitalWrite(LED_PIN, LOW);
-//     // delay(500);
-// }
