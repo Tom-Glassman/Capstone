@@ -8,16 +8,17 @@ import {
     Alert,
 } from 'react-native';
 import { Link, router } from 'expo-router';
+import { register as apiRegister } from '@/services/api';
 
 export default function Register() {
-    const [name, setName] = useState('');
+    const [username, setUsername] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [loading, setLoading] = useState(false);
 
     const handleRegister = async () => {
-        if (!name || !email || !password || !confirmPassword) {
+        if (!username || !email || !password || !confirmPassword) {
             Alert.alert('Error', 'Please fill in all fields');
             return;
         }
@@ -28,12 +29,10 @@ export default function Register() {
 
         setLoading(true);
         try {
-            // TODO: Replace with real API call to FastAPI backend
-            console.log('Registering:', name, email, password);
-
-            // Mock success — replace with actual auth logic
+            await apiRegister(username, email, password);
             router.replace('/(auth)/login');
         } catch (err) {
+            console.log('Registration error:', err);
             Alert.alert('Error', 'Registration failed. Please try again.');
         } finally {
             setLoading(false);
@@ -47,11 +46,11 @@ export default function Register() {
 
             <TextInput
                 style={styles.input}
-                placeholder="Full Name"
+                placeholder="Username"
                 placeholderTextColor="#aaa"
-                value={name}
-                onChangeText={setName}
-                autoCapitalize="words"
+                value={username}
+                onChangeText={setUsername}
+                autoCapitalize="none"
             />
 
             <TextInput
