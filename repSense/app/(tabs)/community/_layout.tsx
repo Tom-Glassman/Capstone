@@ -13,6 +13,25 @@ const _Layout = () => {
                 }}
             />
             <Stack.Screen
+                name = 'addFriend'
+                options = {{
+                    header: () => (
+                        <View className = 'flex-1'>
+                            <View style = {styles.header}>
+                                <TouchableOpacity
+                                    style = {styles.backButton}
+                                    onPress={() => {router.back()}}
+                                >
+                                    <FontAwesome name = 'angle-left' size={28} color = '#121F38' style ={{fontWeight: 'bold'}}/>
+                                    <Text style = {styles.backTitle}>Back</Text>
+                                </TouchableOpacity>
+                                <Text style = {styles.title}>Add Friend</Text>
+                            </View>
+                        </View>
+                    )
+                }}
+            />
+            <Stack.Screen
                 name = 'friends'
                 options = {{
                     headerBackTitle: 'Back',

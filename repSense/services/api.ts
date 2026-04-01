@@ -118,6 +118,14 @@ export async function searchUsers(username: string): Promise<Friend[]> {
     return res.json();
 }
 
+export async function getUserById(userId: number): Promise<User> {
+    const res = await fetch(`${BASE_URL}/auth/users/${userId}`, {
+        headers: await authHeader()
+    });
+    if (!res.ok) throw new Error("User not found");
+    return res.json();
+}
+
 // ---- Friends ----
 
 export async function addFriend(friendId: number): Promise<User> {

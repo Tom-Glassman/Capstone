@@ -389,6 +389,7 @@ const styles = StyleSheet.create({
         paddingBottom: 16,
         flexDirection: 'column',
         borderRadius: 27.5,
+        height: 180,
     },
     subContainer: {
         flexDirection: 'row',
