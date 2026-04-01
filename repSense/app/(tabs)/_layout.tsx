@@ -22,7 +22,7 @@ const _Layout = () => {
                 name="index/index"
                 options={{
                     title: 'Home',
-                    headerShown: true,
+                    headerShown: false,
                     tabBarIconStyle :{
                         alignItems:'center',
                         justifyContent:  'center',
