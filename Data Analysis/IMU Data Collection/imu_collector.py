@@ -11,11 +11,13 @@ import signal
 PORT = "/dev/tty.usbserial-2120"
 BAUD = 115200
 
-# --- Flag state ---
+# --- Phase cycle ---
+PHASES = ["rep_start", "pause", "ascent", "rep_end"]
+phase_index = 0
 flag = ""
 flag_lock = threading.Lock()
 
-# --- File handles (global so signal handler can close them) ---
+# --- File handles ---
 csv_file = None
 ser = None
 
@@ -28,8 +30,8 @@ def cleanup(sig=None, frame=None):
         ser.close()
     sys.exit(0)
 
-signal.signal(signal.SIGINT, cleanup)   # Ctrl+C
-signal.signal(signal.SIGTERM, cleanup)  # kill
+signal.signal(signal.SIGINT, cleanup)
+signal.signal(signal.SIGTERM, cleanup)
 
 def get_key():
     fd = sys.stdin.fileno()
@@ -41,19 +43,18 @@ def get_key():
         termios.tcsetattr(fd, termios.TCSADRAIN, old)
 
 def key_listener():
-    global flag
-    print("  [SPACE] = rep start   [ENTER] = rep end   [q] = quit")
+    global flag, phase_index
+    print("  [e] = log phase   [q] = quit")
     while True:
         key = get_key()
-        with flag_lock:
-            if key == " ":
-                flag = "rep_start"
-                print("\n>> Rep START marked")
-            elif key in ("\r", "\n"):
-                flag = "rep_end"
-                print("\n>> Rep END marked")
-            elif key == "q":
-                cleanup()
+        if key == "q":
+            cleanup()
+        elif key == "e":
+            with flag_lock:
+                label = PHASES[phase_index]
+                flag = label
+                phase_index = (phase_index + 1) % len(PHASES)
+            print(f"\n>> {label}")
 
 listener = threading.Thread(target=key_listener, daemon=True)
 listener.start()
@@ -71,11 +72,9 @@ while True:
     line = ser.readline().decode("utf-8", errors="ignore").strip()
     if line.startswith("tick:"):
         parts = dict(p.split(":") for p in line.split())
-
         with flag_lock:
             current_flag = flag
             flag = ""
-
         writer.writerow([
             parts["tick"], parts["ax"], parts["ay"], parts["az"],
             parts["gx"], parts["gy"], parts["gz"],

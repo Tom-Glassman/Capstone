@@ -10,6 +10,10 @@ from scipy import integrate
 from data_loader import DataLoader
 from config import REP_PHASES, GUI_CONFIG, AXIS_MAP
 
+ACCEL_SENS = 0.000244
+GYRO_SENS  = 0.01750
+G_TO_MS2   = 9.81
+
 
 class Labeller:
 
@@ -48,7 +52,7 @@ class Labeller:
         ax_next = self.fig.add_axes([0.74, 0.02, 0.15, 0.04])
 
         self.btn_prev = Button(ax_prev, '← Previous')
-        self.btn_save = Button(ax_save, '💾 Save',   color='#2ecc71', hovercolor='#27ae60')
+        self.btn_save = Button(ax_save, '💾 Save', color='#2ecc71', hovercolor='#27ae60')
         self.btn_next = Button(ax_next, 'Next →')
 
         self.btn_prev.on_clicked(self._on_prev)
@@ -63,18 +67,15 @@ class Labeller:
     # --------------------------------------------------------- Load and plot
 
     def _compute_velocity(self):
-        t         = self.df['Time (s)'].values
-        vert_axis = AXIS_MAP["accel"]["vertical"]
-        accel_ms2 = self.df[vert_axis].values - 9.81
-
-        # Raw integration
-        vel = integrate.cumulative_trapezoid(accel_ms2, t, initial=0)
-
-        # ZUPT: assume velocity is 0 at start and end, remove linear drift
+        t  = self.df['Time (s)'].values
+        ax = self.df['Ax'].values * ACCEL_SENS * G_TO_MS2
+        ay = self.df['Ay'].values * ACCEL_SENS * G_TO_MS2
+        az = self.df['Az'].values * ACCEL_SENS * G_TO_MS2
+        mag = np.sqrt(ax**2 + ay**2 + az**2)
+        accel_linear = mag - G_TO_MS2
+        vel = integrate.cumulative_trapezoid(accel_linear, t, initial=0)
         drift = np.linspace(vel[0], vel[-1], len(vel))
-        vel = vel - drift
-
-        return vel
+        return vel - drift
 
     def _load_and_plot(self):
         if not self.loader.files:
@@ -87,10 +88,21 @@ class Labeller:
         t_min, t_max = t.min(), t.max()
         duration = t_max - t_min
 
-        self.boundaries = [
-            t_min + REP_PHASES[i]["end"] * duration
-            for i in range(len(REP_PHASES) - 1)
-        ]
+        # Try to read boundary positions from embedded flags
+        pause_rows  = self.df[self.df['flag'] == 'pause']['Time (s)']
+        ascent_rows = self.df[self.df['flag'] == 'ascent']['Time (s)']
+
+        if not pause_rows.empty and not ascent_rows.empty:
+            self.boundaries = [
+                float(pause_rows.iloc[0]),
+                float(ascent_rows.iloc[0])
+            ]
+        else:
+            self.boundaries = [
+                t_min + REP_PHASES[i]["end"] * duration
+                for i in range(len(REP_PHASES) - 1)
+            ]
+
         self._draw_plots()
 
     def _draw_plots(self):
@@ -100,16 +112,24 @@ class Labeller:
 
         t = self.df['Time (s)']
 
+        # Convert counts to physical units for display only
+        ax = self.df['Ax'] * ACCEL_SENS * G_TO_MS2
+        ay = self.df['Ay'] * ACCEL_SENS * G_TO_MS2
+        az = self.df['Az'] * ACCEL_SENS * G_TO_MS2
+        gx = self.df['Gx'] * GYRO_SENS
+        gy = self.df['Gy'] * GYRO_SENS
+        gz = self.df['Gz'] * GYRO_SENS
+
         # Accel
         accel_primary = AXIS_MAP["accel"]["vertical"]
         colors = {'Ax': 'red', 'Ay': 'green', 'Az': 'blue'}
-        for axis in ['Ax', 'Ay', 'Az']:
+        for axis, series in zip(['Ax', 'Ay', 'Az'], [ax, ay, az]):
             primary = axis == accel_primary
-            self.ax_acc.plot(t, self.df[axis], color=colors[axis],
+            self.ax_acc.plot(t, series, color=colors[axis],
                              linewidth=2 if primary else 1,
                              alpha=1.0 if primary else 0.3, label=axis)
-        # Accel magnitude
-        mag = np.sqrt(self.df['Ax']**2 + self.df['Ay']**2 + self.df['Az']**2)
+
+        mag = np.sqrt(ax**2 + ay**2 + az**2)
         self.ax_acc.plot(t, mag, color='black', linewidth=2, alpha=0.7, label='|A|', linestyle='--')
         self.ax_acc.axhline(y=9.81, color='gray', linestyle=':', linewidth=1, alpha=0.5, label='1g')
         self.ax_acc.set_ylabel('Acceleration (m/s²)')
@@ -122,9 +142,9 @@ class Labeller:
         # Gyro
         gyro_primary = AXIS_MAP["gyro"]["primary"]
         colors_g = {'Gx': 'red', 'Gy': 'green', 'Gz': 'blue'}
-        for axis in ['Gx', 'Gy', 'Gz']:
+        for axis, series in zip(['Gx', 'Gy', 'Gz'], [gx, gy, gz]):
             primary = axis == gyro_primary
-            self.ax_gyro.plot(t, self.df[axis], color=colors_g[axis],
+            self.ax_gyro.plot(t, series, color=colors_g[axis],
                               linewidth=2 if primary else 1,
                               alpha=1.0 if primary else 0.3, label=axis)
         self.ax_gyro.set_ylabel('Gyroscope (deg/s)')
@@ -132,8 +152,7 @@ class Labeller:
 
         # Velocity
         velocity = self._compute_velocity()
-        self.ax_vel.plot(t, velocity, color='purple', linewidth=2,
-                         label=f'Velocity (from {AXIS_MAP["accel"]["vertical"]})')
+        self.ax_vel.plot(t, velocity, color='purple', linewidth=2, label='Velocity')
         self.ax_vel.axhline(y=0, color='gray', linestyle='-', linewidth=0.5, alpha=0.5)
         self.ax_vel.set_ylabel('Velocity (m/s)')
         self.ax_vel.set_xlabel('Time (s)')
@@ -209,7 +228,6 @@ class Labeller:
     # ------------------------------------------------------------ Save logic
 
     def _on_save(self, event):
-        """Assign phase label to each row based on boundary positions and save."""
         t = self.df['Time (s)']
         t_min, t_max = t.min(), t.max()
         edges = [t_min] + self.boundaries + [t_max]
@@ -221,12 +239,10 @@ class Labeller:
             mask = (t >= edges[i]) & (t < edges[i + 1])
             labelled_df.loc[mask, 'phase'] = phase["label"]
 
-        # Last edge inclusive
         labelled_df.loc[t == t_max, 'phase'] = REP_PHASES[-1]["label"]
 
         self.loader.save_labelled(labelled_df)
 
-        # Flash title to confirm
         self.ax_acc.set_title(
             f'✅ Saved — File {self.loader.current_file} / {self.loader.max_files}  —  '
             f'{self.loader.current_filename()}'

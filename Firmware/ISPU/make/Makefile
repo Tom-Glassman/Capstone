@@ -21,11 +21,11 @@ ifeq ($(OS),Windows_NT)
     NULL := $(shell $(RM) tmp)
 endif
 
-CFLAGS = -mcpu=reiscl -Os -specs=nano.specs -ffunction-sections -fdata-sections -Wl,--gc-sections -mfp32-format=ieee -Wall -Wextra -Wdouble-promotion -fno-strict-aliasing
-INCS = -I../ispu_utils
-LDFLAGS =
+CFLAGS = -mcpu=reiscl -Os -specs=nano.specs -ffunction-sections -fdata-sections -Wl,--gc-sections -mfp32-format=ieee -Wall -Wextra -Wdouble-promotion -fno-strict-aliasing -DEXPORT_RUNTIME_LITE_APIS -DHAVE_NETWORK_INFO=1
+INCS = -I../ispu_utils -I../inc -I../inc/ai
+LDFLAGS = -L../lib/ai -lNetworkRuntime_ISPU_GCC
 
-SRC = ../ispu_utils/crt0.S ../src/main.c ../ispu_utils/iir2.c
+SRC = ../ispu_utils/crt0.S ../src/main.c ../src/iir2.c ../src/network_data.c ../src/network.c ../src/network_utils.c
 
 EXTRA_FILES= -s ../conf.txt -m ../meta.txt -sh ../shub.txt
 

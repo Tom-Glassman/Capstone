@@ -26,11 +26,11 @@ print(f"Parsing: {filepath}")
 print(f"Session: {session_name}")
 df = pd.read_csv(filepath)
 
-# --- Conversion constants ---
+# --- Conversion constants (used only for display, not saved) ---
 ACCEL_SENS = 0.000244   # g per LSB (±8g range)
 GYRO_SENS  = 0.01750    # dps per LSB (±500dps)
 
-# --- Rename and convert columns to physical units ---
+# --- Rename columns and convert time only ---
 def _rename_columns(d):
     d = d.rename(columns={
         "tick": "Time (s)",
@@ -39,12 +39,6 @@ def _rename_columns(d):
         "flag": "flag"
     })
     d["Time (s)"] = (d["Time (s)"] - d["Time (s)"].iloc[0]) / 52.0
-    d["Ax"] = d["Ax"] * ACCEL_SENS * 9.81
-    d["Ay"] = d["Ay"] * ACCEL_SENS * 9.81
-    d["Az"] = d["Az"] * ACCEL_SENS * 9.81
-    d["Gx"] = d["Gx"] * GYRO_SENS
-    d["Gy"] = d["Gy"] * GYRO_SENS
-    d["Gz"] = d["Gz"] * GYRO_SENS
     return d
 
 # --- Drop invalid rows ---
