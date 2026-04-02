@@ -103,7 +103,7 @@ void setup()
 void loop()
 {
     //removed for testing 
-    /*
+    
     if (!ble_is_connected()) 
     {
         delay(100);
@@ -117,17 +117,17 @@ void loop()
         delay(10);
         return;
     }
-*/
+
 
     //read ISPU output, only process if new data available. rn for debugging just print
     
 
-    IspuOutput ispu = ispu_read_output();
-    if (ispu.tick != last_tick) {
-        last_tick = ispu.tick;
-        Serial.printf("tick:%lu ax:%d ay:%d az:%d gx:%d gy:%d gz:%d\n", ispu.tick, ispu.accel_x, ispu.accel_y, ispu.accel_z, ispu.gyro_x, ispu.gyro_y, ispu.gyro_z);
-    }
-/*
+    // IspuOutput ispu = ispu_read_output();
+    // if (ispu.tick != last_tick) {
+    //     last_tick = ispu.tick;
+    //     Serial.printf("tick:%lu ax:%d ay:%d az:%d gx:%d gy:%d gz:%d\n", ispu.tick, ispu.accel_x, ispu.accel_y, ispu.accel_z, ispu.gyro_x, ispu.gyro_y, ispu.gyro_z);
+    // }
+
     // Read and process IMU
     ImuData raw;
     if (imu_read(raw))
@@ -153,7 +153,7 @@ void loop()
             }
         }
     }
-*/
+
     // Clear single-shot flag after one send
     if (send_once)
     {

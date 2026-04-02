@@ -1,6 +1,7 @@
 #include "bluetooth_comm.h"
 #include "config.h"
 #include <NimBLEDevice.h>
+#include <Arduino.h>
 
 static NimBLEServer *pServer = nullptr;
 static NimBLECharacteristic *pDataChar = nullptr;

@@ -1,5 +1,5 @@
 // Uncomment for testing within the terminal
-#define TERMINAL_MODE
+// #define TERMINAL_MODE
 
 #include <Arduino.h>
 #include "config.h"
@@ -84,6 +84,17 @@ static void start_synced_run()
                   c1 ? "ON" : "off", c2 ? "ON" : "off", ads_ok ? "ON" : "off");
 }
 
+void print_cap_to_serial(uint8_t cap_id, const CapDataPacket &pkt)
+{
+    Serial.printf("Cap %d | Time: %lu ms | Tilt: %.2f deg | Vert Accel: %.2f m/s^2 | Horiz Accel: %.2f m/s^2 | Lat Accel: %.2f m/s^2 | Status: 0x%02X\n",
+                  cap_id, pkt.time,
+                  pkt.bar_tilt / 1000.0 * (180.0 / M_PI),
+                  pkt.vert_accel / 100.0,
+                  pkt.horiz_accel / 100.0,
+                  pkt.lateral_accel / 100.0,
+                  pkt.status);
+}
+
 // Stop a synced data collection run
 static void stop_synced_run()
 {
@@ -108,7 +119,11 @@ static void send_main_unit_packet()
     pkt.time = millis() - synced_start_ms;
 
     // Pack cap data (zero-fill if not connected)
-    if (c1) memcpy(pkt.cap1_data, &latest_cap1, sizeof(CapDataPacket));
+    if (c1) 
+    {
+        memcpy(pkt.cap1_data, &latest_cap1, sizeof(CapDataPacket));
+        // print_cap_to_serial(latest_cap1.cap_id, latest_cap1);
+    }
     if (c2) memcpy(pkt.cap2_data, &latest_cap2, sizeof(CapDataPacket));
 
     // Pack EMG data
@@ -158,6 +173,9 @@ static void on_app_command(uint8_t raw)
 {
     uint8_t device = (raw & DEVICE_MASK) >> DEVICE_SHIFT;
     uint8_t command = raw & CMD_MASK;
+
+    // Force conn_test data
+    // command = 0x0A;
 
     Serial.printf("App CMD: 0x%02X (dev=%d, cmd=%d)\n", raw, device, command);
 
@@ -242,18 +260,20 @@ void setup()
 #endif
 
     Serial.println("Ready. Scanning for Bar Caps...");
+    
 }
 
 void loop()
 {
     // Keep cap connections alive (scan + reconnect)
     ble_client_update();
+    
 
 #ifdef TERMINAL_MODE
     terminal_update(ads_ok);
 #else
 
-    // === Production synced run ===
+    
     if (synced_running)
     {
         // Poll EMG when available
@@ -270,17 +290,32 @@ void loop()
             }
         }
 
+        // At the top with your other state variables
+        // static bool auto_run_sent = false;
+
+        // // In loop(), before the synced_running block
+        // if (!auto_run_sent && ble_client_cap1_connected())
+        // {
+        //     start_synced_run();
+        //     auto_run_sent = true;
+        // }
+
         // Check if we have a complete set of data from connected sources
         bool c1 = ble_client_cap1_connected();
         bool c2 = ble_client_cap2_connected();
 
         bool caps_ready = false;
+
         if (c1 && c2)       caps_ready = cap1_fresh && cap2_fresh;
-        else if (c1)         caps_ready = cap1_fresh;
+        else if (c1)         
+        {
+            caps_ready = cap1_fresh;
+        }
         else if (c2)         caps_ready = cap2_fresh;
         else                 caps_ready = true;  // no caps = don't block on caps
 
         bool emg_ready = body_fresh || !ads_ok;  // skip EMG check if ADS not available
+        emg_ready = true;
 
         if (caps_ready && emg_ready)
         {
@@ -295,10 +330,12 @@ void loop()
                     c1 ? 1 : 0, c2 ? 1 : 0, ads_ok ? 1 : 0);
                 last_log = millis();
             }
+            
         }
     }
 
 #endif
 
     delay(1);
+    
 }
