@@ -3,7 +3,6 @@ import {
     FlatList,
     ListRenderItemInfo,
     Modal,
-
     Text,
     StyleSheet,
     TouchableOpacity,

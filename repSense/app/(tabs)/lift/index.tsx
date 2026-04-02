@@ -6,35 +6,17 @@ import { useBLEContext } from '@/context/BLEContext'
 import { MaterialCommunityIcons, FontAwesome } from '@expo/vector-icons'
 import { CartesianChart, Line } from 'victory-native'
 
-// ── Static fake data ────────────────────────────────────────────────────────
+// ── Constants ─────────────────────────────────────────────────────────────────
 
-const N = 60;
+const MAX_EMG_POINTS = 480; // 6 samples/packet × 80 packets
+const MAX_CAP_POINTS = 80;
 
-const RAW_EMG = Array.from({ length: N }, (_, i) =>
-    Math.sin(i * 0.4) * 280 + Math.sin(i * 1.3) * 120 + Math.sin(i * 7.1) * 60
-);
+// ── Types ─────────────────────────────────────────────────────────────────────
 
-const makeAcc = (phase: number) => Array.from({ length: N }, (_, i) => ({
-    i,
-    accX: Math.sin(i * 0.15 + phase) * 1.1,
-    accY: Math.cos(i * 0.15 + phase + 0.5) * 0.7,
-    accZ: Math.sin(i * 0.15 + phase + 1.2) * 1.4 + 1.0,
-}));
+type EMGPoint = { i: number; emg: number };
+type CapPoint = { i: number; verticalAcc: number; horizontalAcc: number; lateralAcc: number; barTilt: number };
 
-const makeGyr = (phase: number) => Array.from({ length: N }, (_, i) => ({
-    i,
-    gyrX: Math.sin(i * 0.2 + phase + 0.3) * 45,
-    gyrY: Math.cos(i * 0.2 + phase) * 30,
-    gyrZ: Math.sin(i * 0.2 + phase + 1.5) * 20,
-}));
-
-const EMG_DATA      = RAW_EMG.map((emg, i) => ({ i, emg }));
-const LEFT_ACC_DATA  = makeAcc(0);
-const RIGHT_ACC_DATA = makeAcc(0.3);
-const LEFT_GYR_DATA  = makeGyr(0);
-const RIGHT_GYR_DATA = makeGyr(0.3);
-
-// ── Exercise list ────────────────────────────────────────────────────────────
+// ── Exercise list ─────────────────────────────────────────────────────────────
 
 const EX = [
     { id: "bench",      name: "Bench Press",     icon: require("../../../assets/customIcons/bench.png") },
@@ -46,11 +28,24 @@ const EX = [
 
 type ExID = typeof EX[number]["id"];
 
-// ── Chart components ─────────────────────────────────────────────────────────
+// ── Empty state ───────────────────────────────────────────────────────────────
 
-function EMGPreviewChart() {
+function EmptyChartState({ message = 'Connect WPU and press RECORD' }: { message?: string }) {
     return (
-        <CartesianChart data={EMG_DATA} xKey="i" yKeys={["emg"]}>
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 10 }}>
+            <Text style={{ fontFamily: 'Avenir', fontSize: 11, color: '#8AA6B5', textAlign: 'center' }}>
+                {message}
+            </Text>
+        </View>
+    );
+}
+
+// ── Chart components ──────────────────────────────────────────────────────────
+
+function EMGPreviewChart({ data }: { data: EMGPoint[] }) {
+    if (data.length < 2) return <EmptyChartState />;
+    return (
+        <CartesianChart data={data} xKey="i" yKeys={["emg"]}>
             {({ points }) => (
                 <Line points={points.emg} color="#0A6BCC" strokeWidth={1.5} />
             )}
@@ -58,10 +53,15 @@ function EMGPreviewChart() {
     );
 }
 
-function EMGDetailChart() {
+function EMGDetailChart({ data }: { data: EMGPoint[] }) {
+    if (data.length < 2) return (
+        <View style={{ height: 200 }}>
+            <EmptyChartState />
+        </View>
+    );
     return (
         <View style={{ height: 200 }}>
-            <CartesianChart data={EMG_DATA} xKey="i" yKeys={["emg"]}>
+            <CartesianChart data={data} xKey="i" yKeys={["emg"]}>
                 {({ points }) => (
                     <Line points={points.emg} color="#0A6BCC" strokeWidth={2} />
                 )}
@@ -70,25 +70,31 @@ function EMGDetailChart() {
     );
 }
 
-function IMUPreviewChart({ data }: { data: typeof LEFT_ACC_DATA }) {
+function CapPreviewChart({ data }: { data: CapPoint[] }) {
+    if (data.length < 2) return <EmptyChartState />;
     return (
-        <CartesianChart data={data} xKey="i" yKeys={["accZ"]}>
+        <CartesianChart data={data} xKey="i" yKeys={["verticalAcc"]}>
             {({ points }) => (
-                <Line points={points.accZ} color="#0A6BCC" strokeWidth={1.5} />
+                <Line points={points.verticalAcc} color="#0A6BCC" strokeWidth={1.5} />
             )}
         </CartesianChart>
     );
 }
 
-function IMUAccChart({ data }: { data: typeof LEFT_ACC_DATA }) {
+function CapAccChart({ data }: { data: CapPoint[] }) {
+    if (data.length < 2) return (
+        <View style={{ height: 160 }}>
+            <EmptyChartState />
+        </View>
+    );
     return (
         <View style={{ height: 160 }}>
-            <CartesianChart data={data} xKey="i" yKeys={["accX", "accY", "accZ"]}>
+            <CartesianChart data={data} xKey="i" yKeys={["verticalAcc", "horizontalAcc", "lateralAcc"]}>
                 {({ points }) => (
                     <>
-                        <Line points={points.accX} color="#EF4444" strokeWidth={2} />
-                        <Line points={points.accY} color="#22C55E" strokeWidth={2} />
-                        <Line points={points.accZ} color="#0A6BCC" strokeWidth={2} />
+                        <Line points={points.verticalAcc}   color="#0A6BCC" strokeWidth={2} />
+                        <Line points={points.horizontalAcc} color="#22C55E" strokeWidth={2} />
+                        <Line points={points.lateralAcc}    color="#EF4444" strokeWidth={2} />
                     </>
                 )}
             </CartesianChart>
@@ -96,23 +102,24 @@ function IMUAccChart({ data }: { data: typeof LEFT_ACC_DATA }) {
     );
 }
 
-function IMUGyrChart({ data }: { data: typeof LEFT_GYR_DATA }) {
+function CapTiltChart({ data }: { data: CapPoint[] }) {
+    if (data.length < 2) return (
+        <View style={{ height: 120 }}>
+            <EmptyChartState />
+        </View>
+    );
     return (
-        <View style={{ height: 160 }}>
-            <CartesianChart data={data} xKey="i" yKeys={["gyrX", "gyrY", "gyrZ"]}>
+        <View style={{ height: 120 }}>
+            <CartesianChart data={data} xKey="i" yKeys={["barTilt"]}>
                 {({ points }) => (
-                    <>
-                        <Line points={points.gyrX} color="#EF4444" strokeWidth={2} />
-                        <Line points={points.gyrY} color="#22C55E" strokeWidth={2} />
-                        <Line points={points.gyrZ} color="#0A6BCC" strokeWidth={2} />
-                    </>
+                    <Line points={points.barTilt} color="#F59E0B" strokeWidth={2} />
                 )}
             </CartesianChart>
         </View>
     );
 }
 
-// ── Legend ───────────────────────────────────────────────────────────────────
+// ── Legend ────────────────────────────────────────────────────────────────────
 
 function Legend({ items }: { items: { label: string; color: string }[] }) {
     return (
@@ -127,7 +134,7 @@ function Legend({ items }: { items: { label: string; color: string }[] }) {
     );
 }
 
-// ── BounceButton ─────────────────────────────────────────────────────────────
+// ── BounceButton ──────────────────────────────────────────────────────────────
 
 const AnimatedPressable = ReAnimated.createAnimatedComponent(Pressable);
 
@@ -170,7 +177,7 @@ function BluetoothIndicator({ allConnected }: { allConnected: boolean }) {
     );
 }
 
-// ── Data card ────────────────────────────────────────────────────────────────
+// ── Data card ─────────────────────────────────────────────────────────────────
 
 function DataCard({ title, onPress, children }: { title: string; onPress: () => void; children: React.ReactNode }) {
     return (
@@ -217,10 +224,12 @@ function SectionLabel({ label }: { label: string }) {
 
 const Index = () => {
     const {
-        connectedVest,
-        connectedLeftCap,
-        connectedRightCap,
-        isRecording, startRecording, stopRecording,
+        connectedWPU,
+        systemStatus,
+        latestPacket,
+        isRecording,
+        startRecording,
+        stopRecording,
     } = useBLEContext();
 
     const [activeEx, setActiveEx]         = useState<ExID>("bench");
@@ -228,7 +237,64 @@ const Index = () => {
     const [showBSULeft, setShowBSULeft]   = useState(false);
     const [showBSURight, setShowBSURight] = useState(false);
 
-    const allConnected = !!(connectedVest && connectedLeftCap && connectedRightCap);
+    // Rolling chart data
+    const [emgData, setEmgData]           = useState<EMGPoint[]>([]);
+    const [leftCapData, setLeftCapData]   = useState<CapPoint[]>([]);
+    const [rightCapData, setRightCapData] = useState<CapPoint[]>([]);
+
+    const emgIndexRef = useRef(0);
+    const capIndexRef = useRef(0);
+
+    const allConnected = !!connectedWPU && systemStatus === 0;
+
+    // Append new data on each incoming packet
+    useEffect(() => {
+        if (!latestPacket) return;
+
+        const emgStart = emgIndexRef.current;
+        emgIndexRef.current += latestPacket.body.emgSamples.length;
+
+        setEmgData(prev => {
+            const newPoints: EMGPoint[] = latestPacket.body.emgSamples.map((emg, j) => ({
+                i: emgStart + j,
+                emg,
+            }));
+            return [...prev, ...newPoints].slice(-MAX_EMG_POINTS);
+        });
+
+        const capI = capIndexRef.current++;
+
+        setLeftCapData(prev => [...prev, {
+            i: capI,
+            verticalAcc:   latestPacket.cap1.verticalAcc,
+            horizontalAcc: latestPacket.cap1.horizontalAcc,
+            lateralAcc:    latestPacket.cap1.lateralAcc,
+            barTilt:       latestPacket.cap1.barTilt,
+        }].slice(-MAX_CAP_POINTS));
+
+        setRightCapData(prev => [...prev, {
+            i: capI,
+            verticalAcc:   latestPacket.cap2.verticalAcc,
+            horizontalAcc: latestPacket.cap2.horizontalAcc,
+            lateralAcc:    latestPacket.cap2.lateralAcc,
+            barTilt:       latestPacket.cap2.barTilt,
+        }].slice(-MAX_CAP_POINTS));
+    }, [latestPacket]);
+
+    const handleRecord = async () => {
+        if (isRecording) {
+            const session = stopRecording();
+            console.log(`Recording stopped — ${session.packets.length} packets`);
+        } else {
+            // Clear charts for a fresh recording
+            setEmgData([]);
+            setLeftCapData([]);
+            setRightCapData([]);
+            emgIndexRef.current = 0;
+            capIndexRef.current = 0;
+            await startRecording();
+        }
+    };
 
     return (
         <View style={styles.container}>
@@ -267,15 +333,15 @@ const Index = () => {
 
                 <View style={styles.cardsArea}>
                     <DataCard title="WPU — EMG" onPress={() => setShowWPU(true)}>
-                        <EMGPreviewChart />
+                        <EMGPreviewChart data={emgData} />
                     </DataCard>
 
                     <DataCard title="BSU Left — IMU" onPress={() => setShowBSULeft(true)}>
-                        <IMUPreviewChart data={LEFT_ACC_DATA} />
+                        <CapPreviewChart data={leftCapData} />
                     </DataCard>
 
                     <DataCard title="BSU Right — IMU" onPress={() => setShowBSURight(true)}>
-                        <IMUPreviewChart data={RIGHT_ACC_DATA} />
+                        <CapPreviewChart data={rightCapData} />
                     </DataCard>
                 </View>
             </View>
@@ -283,14 +349,7 @@ const Index = () => {
             {/* ── Record button ── */}
             <View style={styles.recordBar}>
                 <BounceButton
-                    onPress={() => {
-                        if (isRecording) {
-                            const session = stopRecording();
-                            console.log(`Recording stopped — EMG: ${session.emg.length}, Left BSU: ${session.leftIMU.length}, Right BSU: ${session.rightIMU.length}`);
-                        } else {
-                            startRecording();
-                        }
-                    }}
+                    onPress={handleRecord}
                     style={[styles.recordButton, isRecording && styles.recordButtonActive]}
                 >
                     <Text style={styles.recordText}>{isRecording ? '■  STOP' : '●  RECORD'}</Text>
@@ -301,38 +360,44 @@ const Index = () => {
             <DetailModal visible={showWPU} title="WPU — EMG" onClose={() => setShowWPU(false)}>
                 <SectionLabel label="EMG SIGNAL" />
                 <View style={styles.chartCard}>
-                    <EMGDetailChart />
+                    <EMGDetailChart data={emgData} />
                 </View>
-                <Text style={styles.graphHint}>Raw EMG amplitude · {EMG_DATA.length} samples</Text>
+                <Text style={styles.graphHint}>{emgData.length} samples</Text>
             </DetailModal>
 
             {/* ── BSU Left Modal ── */}
             <DetailModal visible={showBSULeft} title="BSU Left — IMU" onClose={() => setShowBSULeft(false)}>
-                <SectionLabel label="ACCELEROMETER  (g)" />
-                <Legend items={[{ label: "X", color: "#EF4444" }, { label: "Y", color: "#22C55E" }, { label: "Z", color: "#0A6BCC" }]} />
+                <SectionLabel label="ACCELERATION  (m/s²)" />
+                <Legend items={[
+                    { label: "Vertical",    color: "#0A6BCC" },
+                    { label: "Horizontal",  color: "#22C55E" },
+                    { label: "Lateral",     color: "#EF4444" },
+                ]} />
                 <View style={styles.chartCard}>
-                    <IMUAccChart data={LEFT_ACC_DATA} />
+                    <CapAccChart data={leftCapData} />
                 </View>
 
-                <SectionLabel label="GYROSCOPE  (°/s)" />
-                <Legend items={[{ label: "X", color: "#EF4444" }, { label: "Y", color: "#22C55E" }, { label: "Z", color: "#0A6BCC" }]} />
+                <SectionLabel label="BAR TILT  (rad)" />
                 <View style={styles.chartCard}>
-                    <IMUGyrChart data={LEFT_GYR_DATA} />
+                    <CapTiltChart data={leftCapData} />
                 </View>
             </DetailModal>
 
             {/* ── BSU Right Modal ── */}
             <DetailModal visible={showBSURight} title="BSU Right — IMU" onClose={() => setShowBSURight(false)}>
-                <SectionLabel label="ACCELEROMETER  (g)" />
-                <Legend items={[{ label: "X", color: "#EF4444" }, { label: "Y", color: "#22C55E" }, { label: "Z", color: "#0A6BCC" }]} />
+                <SectionLabel label="ACCELERATION  (m/s²)" />
+                <Legend items={[
+                    { label: "Vertical",    color: "#0A6BCC" },
+                    { label: "Horizontal",  color: "#22C55E" },
+                    { label: "Lateral",     color: "#EF4444" },
+                ]} />
                 <View style={styles.chartCard}>
-                    <IMUAccChart data={RIGHT_ACC_DATA} />
+                    <CapAccChart data={rightCapData} />
                 </View>
 
-                <SectionLabel label="GYROSCOPE  (°/s)" />
-                <Legend items={[{ label: "X", color: "#EF4444" }, { label: "Y", color: "#22C55E" }, { label: "Z", color: "#0A6BCC" }]} />
+                <SectionLabel label="BAR TILT  (rad)" />
                 <View style={styles.chartCard}>
-                    <IMUGyrChart data={RIGHT_GYR_DATA} />
+                    <CapTiltChart data={rightCapData} />
                 </View>
             </DetailModal>
 
@@ -371,9 +436,7 @@ const styles = StyleSheet.create({
     btLabel: { fontFamily: 'Avenir', fontSize: 14, fontWeight: '700', color: '#42566A' },
 
     cardsArea: { flex: 1, paddingHorizontal: '5%', gap: 10, paddingBottom: 8 },
-    card: {
-        flex: 1, backgroundColor: '#F8FCFF', borderRadius: 22, overflow: 'hidden',
-    },
+    card:      { flex: 1, backgroundColor: '#F8FCFF', borderRadius: 22, overflow: 'hidden' },
     cardHeader: {
         flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
         paddingLeft: 20, paddingVertical: 10,

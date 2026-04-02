@@ -15,7 +15,7 @@ import { FontAwesome, Ionicons, MaterialCommunityIcons, MaterialIcons, Octicons 
 import { router } from 'expo-router'
 import * as WebBrowser from 'expo-web-browser';
 import { useAuth } from "@/context/AuthContext";
-import { useBLEContext } from "@/context/BLEContext";
+import { useBLEContext, statusLabel, WPU_STATUS } from "@/context/BLEContext";
 import { Device } from 'react-native-ble-plx';
 
 // Animated border wrapper — flashes blue when disconnected, solid green when connected
@@ -69,12 +69,10 @@ const Index = () => {
         requestPermissions,
         scanForPeripherals,
         allDevices,
-        connectedVest,
-        connectedLeftCap,
-        connectedRightCap,
-        connectVest,
-        connectLeftCap,
-        connectRightCap,
+        connectedWPU,
+        connectWPU,
+        disconnectWPU,
+        systemStatus,
     } = useBLEContext();
 
     const { logout } = useAuth();
@@ -84,13 +82,7 @@ const Index = () => {
         if (granted) scanForPeripherals();
     };
 
-    // Returns the first scanned device not already assigned to a slot
-    const nextAvailable = (): Device | null => {
-        const used = new Set([connectedVest?.id, connectedLeftCap?.id, connectedRightCap?.id]);
-        return allDevices.find(d => !used.has(d.id)) ?? null;
-    };
-
-    const allConnected = !!(connectedVest && connectedLeftCap && connectedRightCap);
+    const allConnected = !!connectedWPU && systemStatus === WPU_STATUS.OK;
 
     return (
         <View className="flex-1">
@@ -215,16 +207,16 @@ const Index = () => {
                     </View>
 
                     <ScrollView contentContainerStyle={{ paddingBottom: 30 }}>
-                        {/* Vest */}
+                        {/* WPU */}
                         <Text style={[styles.modalTitleSmall, { marginTop: 24 }]}>
-                            Wearable Unit
+                            Wearable Processing Unit
                         </Text>
                         <View style={styles.deviceRow}>
                             <ConnectableDevice
-                                connected={!!connectedVest}
+                                connected={!!connectedWPU}
                                 onPress={() => {
-                                    const d = nextAvailable();
-                                    if (d) connectVest(d);
+                                    const d = allDevices.find(d => !connectedWPU || d.id !== connectedWPU.id) ?? null;
+                                    if (d) connectWPU(d);
                                 }}
                             >
                                 <Image
@@ -234,63 +226,43 @@ const Index = () => {
                             </ConnectableDevice>
                         </View>
                         <Text style={styles.deviceStatusText}>
-                            {connectedVest ? `Connected: ${connectedVest.name ?? connectedVest.id}` : 'Tap to connect'}
+                            {connectedWPU ? `Connected: ${connectedWPU.name ?? connectedWPU.id}` : 'Tap to connect'}
                         </Text>
 
-                        {/* Caps */}
-                        <Text style={[styles.modalTitleSmall, { marginTop: 28 }]}>
-                            Barbell Units
-                        </Text>
-                        <View style={styles.capsRow}>
-                            <View style={styles.capSlot}>
-                                <ConnectableDevice
-                                    connected={!!connectedLeftCap}
-                                    onPress={() => {
-                                        const d = nextAvailable();
-                                        if (d) connectLeftCap(d);
-                                    }}
-                                >
-                                    <Image
-                                        style={styles.connectionImage}
-                                        source={require('../../../assets/images/BSU_Left.png')}
-                                    />
-                                </ConnectableDevice>
-                                <Text style={styles.deviceStatusText}>
-                                    {connectedLeftCap
-                                        ? `Connected: ${connectedLeftCap.name ?? connectedLeftCap.id}`
-                                        : 'Tap to connect'}
-                                </Text>
-                            </View>
+                        {connectedWPU && (
+                            <Pressable
+                                style={styles.disconnectButton}
+                                onPress={async () => {
+                                    await disconnectWPU();
+                                    scanForDevices();
+                                }}
+                            >
+                                <Text style={styles.disconnectButtonText}>Disconnect</Text>
+                            </Pressable>
+                        )}
 
-                            <View style={styles.capSlot}>
-                                <ConnectableDevice
-                                    connected={!!connectedRightCap}
-                                    onPress={() => {
-                                        const d = nextAvailable();
-                                        if (d) connectRightCap(d);
-                                    }}
-                                >
-                                    <Image
-                                        style={styles.connectionImage}
-                                        source={require('../../../assets/images/BSU_Right.png')}
-                                    />
-                                </ConnectableDevice>
-                                <Text style={styles.deviceStatusText}>
-                                    {connectedRightCap
-                                        ? `Connected: ${connectedRightCap.name ?? connectedRightCap.id}`
-                                        : 'Tap to connect'}
+                        {/* Sub-device status (reported by WPU once connected) */}
+                        {connectedWPU && (
+                            <View style={styles.scanStatus}>
+                                <Text style={[
+                                    styles.connectionPendingMessage,
+                                    { color: systemStatus === WPU_STATUS.OK ? '#22C55E' : '#EF4444' }
+                                ]}>
+                                    {statusLabel(systemStatus)}
                                 </Text>
                             </View>
-                        </View>
+                        )}
 
                         {/* Scanning status */}
-                        <View style={styles.scanStatus}>
-                            <Text style={styles.connectionPendingMessage}>
-                                {allDevices.length === 0
-                                    ? 'Scanning for devices...'
-                                    : `${allDevices.length} device(s) found nearby`}
-                            </Text>
-                        </View>
+                        {!connectedWPU && (
+                            <View style={styles.scanStatus}>
+                                <Text style={styles.connectionPendingMessage}>
+                                    {allDevices.length === 0
+                                        ? 'Scanning for Main Unit...'
+                                        : `${allDevices.length} device(s) found nearby`}
+                                </Text>
+                            </View>
+                        )}
                     </ScrollView>
                 </View>
             </Modal>
@@ -484,6 +456,20 @@ const styles = StyleSheet.create({
         fontSize: 14,
         fontFamily: 'Avenir',
         color: '#5C697D',
+    },
+    disconnectButton: {
+        alignSelf: 'center',
+        marginTop: 12,
+        paddingHorizontal: 28,
+        paddingVertical: 10,
+        borderRadius: 20,
+        backgroundColor: '#EF4444',
+    },
+    disconnectButtonText: {
+        fontFamily: 'Avenir',
+        fontSize: 14,
+        fontWeight: '700',
+        color: '#FFFFFF',
     },
     fittingClose: {
         position: 'absolute',
