@@ -5,7 +5,7 @@ import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { BLEProvider } from "@/context/BLEContext";
 
 function RootLayoutNav() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isNewUser, clearNewUser } = useAuth();
   const segments = useSegments();
   const [mounted, setMounted] = useState(false);
 
@@ -21,7 +21,12 @@ function RootLayoutNav() {
     if (!isAuthenticated && !inAuthGroup) {
       router.replace('/(auth)/login');
     } else if (isAuthenticated && inAuthGroup) {
-      router.replace('../../(tabs)');
+      if (isNewUser) {
+        clearNewUser();
+        router.replace('/more/myInfo');
+      } else {
+        router.replace('../../(tabs)');
+      }
     }
   }, [isAuthenticated, segments, mounted]);
 

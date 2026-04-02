@@ -8,7 +8,8 @@ import {
     Alert,
 } from 'react-native';
 import { Link, router } from 'expo-router';
-import { register as apiRegister } from '@/services/api';
+import { register as apiRegister, login as apiLogin } from '@/services/api';
+import { useAuth } from '@/context/AuthContext';
 
 export default function Register() {
     const [username, setUsername] = useState('');
@@ -16,6 +17,7 @@ export default function Register() {
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [loading, setLoading] = useState(false);
+    const { loginNew } = useAuth();
 
     const handleRegister = async () => {
         if (!username || !email || !password || !confirmPassword) {
@@ -30,7 +32,8 @@ export default function Register() {
         setLoading(true);
         try {
             await apiRegister(username, email, password);
-            router.replace('/(auth)/login');
+            const data = await apiLogin(username, email, password);
+            loginNew(data.access_token);
         } catch (err) {
             console.log('Registration error:', err);
             Alert.alert('Error', 'Registration failed. Please try again.');

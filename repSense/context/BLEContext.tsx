@@ -1,6 +1,6 @@
 /* eslint-disable no-bitwise */
 
-import { createContext, useContext, useMemo, useState, ReactNode } from 'react';
+import { createContext, useContext, useMemo, useState, useRef, ReactNode } from 'react';
 import { BleManager, Device } from 'react-native-ble-plx';
 
 const SERVICE_UUID = "cf219075-3e0d-4c65-8ff9-09ffaee37b8d";
@@ -19,6 +19,15 @@ export type IMUData = {
     gyrZ: number;
 };
 
+export type EMGPacket = EMGData & { timestamp: number };
+export type IMUPacket = IMUData & { timestamp: number };
+
+export type RecordedSession = {
+    emg: EMGPacket[];
+    leftIMU: IMUPacket[];
+    rightIMU: IMUPacket[];
+};
+
 type BLEContextType = {
     requestPermissions(): Promise<boolean>;
     scanForPeripherals(): void;
@@ -32,6 +41,9 @@ type BLEContextType = {
     vestEMG: EMGData | null;
     leftCapIMU: IMUData | null;
     rightCapIMU: IMUData | null;
+    isRecording: boolean;
+    startRecording(): void;
+    stopRecording(): RecordedSession;
 };
 
 const BLEContext = createContext<BLEContextType | null>(null);
@@ -46,6 +58,30 @@ export function BLEProvider({ children }: { children: ReactNode }) {
     const [vestEMG, setVestEMG] = useState<EMGData | null>(null);
     const [leftCapIMU, setLeftCapIMU] = useState<IMUData | null>(null);
     const [rightCapIMU, setRightCapIMU] = useState<IMUData | null>(null);
+
+    const [isRecording, setIsRecording] = useState(false);
+    const isRecordingRef = useRef(false);
+    const emgBuffer   = useRef<EMGPacket[]>([]);
+    const leftBuffer  = useRef<IMUPacket[]>([]);
+    const rightBuffer = useRef<IMUPacket[]>([]);
+
+    const startRecording = () => {
+        emgBuffer.current   = [];
+        leftBuffer.current  = [];
+        rightBuffer.current = [];
+        isRecordingRef.current = true;
+        setIsRecording(true);
+    };
+
+    const stopRecording = (): RecordedSession => {
+        isRecordingRef.current = false;
+        setIsRecording(false);
+        return {
+            emg:      emgBuffer.current,
+            leftIMU:  leftBuffer.current,
+            rightIMU: rightBuffer.current,
+        };
+    };
 
     const requestPermissions = async () => true;
 
@@ -92,13 +128,21 @@ export function BLEProvider({ children }: { children: ReactNode }) {
                 }
                 if (characteristic?.value) {
                     const raw = Buffer.from(characteristic.value, "base64");
-                    setVestEMG(parseEMGData(raw));
+                    const data = parseEMGData(raw);
+                    setVestEMG(data);
+                    if (isRecordingRef.current) {
+                        emgBuffer.current.push({ ...data, timestamp: Date.now() });
+                    }
                 }
             }
         );
     };
 
-    const streamCap = (device: Device, setIMU: (data: IMUData) => void) => {
+    const streamCap = (
+        device: Device,
+        setIMU: (data: IMUData) => void,
+        buffer: React.MutableRefObject<IMUPacket[]>,
+    ) => {
         device.monitorCharacteristicForService(
             SERVICE_UUID,
             CHARACTERISTIC_UUID,
@@ -109,7 +153,11 @@ export function BLEProvider({ children }: { children: ReactNode }) {
                 }
                 if (characteristic?.value) {
                     const raw = Buffer.from(characteristic.value, "base64");
-                    setIMU(parseIMUData(raw));
+                    const data = parseIMUData(raw);
+                    setIMU(data);
+                    if (isRecordingRef.current) {
+                        buffer.current.push({ ...data, timestamp: Date.now() });
+                    }
                 }
             }
         );
@@ -131,7 +179,7 @@ export function BLEProvider({ children }: { children: ReactNode }) {
             const conn = await bleManager.connectToDevice(device.id);
             await conn.discoverAllServicesAndCharacteristics();
             setConnectedLeftCap(conn);
-            streamCap(conn, setLeftCapIMU);
+            streamCap(conn, setLeftCapIMU, leftBuffer);
         } catch (e) {
             console.log(`Failed to connect left cap [${device.name}]:`, e);
         }
@@ -142,7 +190,7 @@ export function BLEProvider({ children }: { children: ReactNode }) {
             const conn = await bleManager.connectToDevice(device.id);
             await conn.discoverAllServicesAndCharacteristics();
             setConnectedRightCap(conn);
-            streamCap(conn, setRightCapIMU);
+            streamCap(conn, setRightCapIMU, rightBuffer);
         } catch (e) {
             console.log(`Failed to connect right cap [${device.name}]:`, e);
         }
@@ -162,6 +210,9 @@ export function BLEProvider({ children }: { children: ReactNode }) {
             vestEMG,
             leftCapIMU,
             rightCapIMU,
+            isRecording,
+            startRecording,
+            stopRecording,
         }}>
             {children}
         </BLEContext.Provider>

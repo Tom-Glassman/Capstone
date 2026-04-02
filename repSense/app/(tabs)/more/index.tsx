@@ -7,12 +7,13 @@ import {
     Pressable,
     Modal,
     TouchableOpacity,
-    Animated,
     useWindowDimensions,
+    Animated,
 } from 'react-native'
 import React, { useRef, useEffect, useState } from 'react'
 import { FontAwesome, Ionicons, MaterialCommunityIcons, MaterialIcons, Octicons } from "@expo/vector-icons";
 import { router } from 'expo-router'
+import * as WebBrowser from 'expo-web-browser';
 import { useAuth } from "@/context/AuthContext";
 import { useBLEContext } from "@/context/BLEContext";
 import { Device } from 'react-native-ble-plx';
@@ -58,24 +59,10 @@ function ConnectableDevice({
     );
 }
 
-const FITTING_IMAGES = [
-    require('../../../assets/fittingInstructions/1.png'),
-    require('../../../assets/fittingInstructions/2.png'),
-    require('../../../assets/fittingInstructions/3.png'),
-    require('../../../assets/fittingInstructions/4.png'),
-    require('../../../assets/fittingInstructions/5.png'),
-    require('../../../assets/fittingInstructions/6.png'),
-    require('../../../assets/fittingInstructions/7.png'),
-    require('../../../assets/fittingInstructions/8.png'),
-    require('../../../assets/fittingInstructions/9.png'),
-];
 
 const Index = () => {
     const { width, height } = useWindowDimensions();
     const [showDeviceModal, setShowDeviceModal] = useState(false);
-    const [showUserGuide, setShowUserGuide] = useState(false);
-    const [showFittingInstructions, setShowFittingInstructions] = useState(false);
-    const [fittingPage, setFittingPage] = useState(0);
     const [signOut, setSignOut] = useState(false);
 
     const {
@@ -139,7 +126,7 @@ const Index = () => {
 
                 <Text style={styles.sectionHeader}>HELP & SUPPORT</Text>
 
-                <Pressable style={styles.genericButton} onPress={() => setShowUserGuide(true)}>
+                <Pressable style={styles.genericButton} onPress={() => WebBrowser.openBrowserAsync('https://canva.link/7nl9gt758v7i198')}>
                     <Text style={styles.buttonIcon}>
                         <MaterialCommunityIcons name="comment-question-outline" size={35} />
                     </Text>
@@ -149,7 +136,7 @@ const Index = () => {
                     </Text>
                 </Pressable>
 
-                <Pressable style={styles.genericButton} onPress={() => setShowFittingInstructions(true)}>
+                <Pressable style={styles.genericButton} onPress={() => WebBrowser.openBrowserAsync('https://canva.link/0m79gk6x7zg67fn')}>
                     <Text style={styles.buttonIcon}>
                         <MaterialCommunityIcons name="hanger" size={35} />
                     </Text>
@@ -305,70 +292,6 @@ const Index = () => {
                             </Text>
                         </View>
                     </ScrollView>
-                </View>
-            </Modal>
-
-            {/* User Guide Modal */}
-            <Modal
-                visible={showUserGuide}
-                animationType="slide"
-                presentationStyle="formSheet"
-                allowSwipeDismissal={true}
-                onRequestClose={() => setShowUserGuide(false)}
-            >
-                <View style={styles.modalHeaderSmall}>
-                    <Pressable onPress={() => setShowUserGuide(false)}>
-                        <Text style={styles.modalBack}>Close</Text>
-                    </Pressable>
-                    <Text style={styles.modalTitleSmall}>User Guide</Text>
-                </View>
-            </Modal>
-
-            {/* Fitting Instructions Modal */}
-            <Modal
-                visible={showFittingInstructions}
-                animationType="slide"
-                presentationStyle="fullScreen"
-                onRequestClose={() => setShowFittingInstructions(false)}
-            >
-                <View style={{ flex: 1, backgroundColor: '#000' }}>
-                    {/* Close button overlaid on top */}
-                    <Pressable
-                        style={styles.fittingClose}
-                        onPress={() => { setShowFittingInstructions(false); setFittingPage(0); }}
-                    >
-                        <Text style={styles.fittingCloseText}>Close</Text>
-                    </Pressable>
-
-                    {/* Swipeable images */}
-                    <ScrollView
-                        horizontal
-                        pagingEnabled
-                        showsHorizontalScrollIndicator={false}
-                        onMomentumScrollEnd={e => {
-                            const page = Math.round(e.nativeEvent.contentOffset.x / width);
-                            setFittingPage(page);
-                        }}
-                        style={{ flex: 1 }}
-                    >
-                        {FITTING_IMAGES.map((src, i) => (
-                            <Image
-                                key={i}
-                                source={src}
-                                style={{ width, height, resizeMode: 'contain' }}
-                            />
-                        ))}
-                    </ScrollView>
-
-                    {/* Page dots */}
-                    <View style={styles.dotsRow}>
-                        {FITTING_IMAGES.map((_, i) => (
-                            <View
-                                key={i}
-                                style={[styles.dot, i === fittingPage && styles.dotActive]}
-                            />
-                        ))}
-                    </View>
                 </View>
             </Modal>
 
