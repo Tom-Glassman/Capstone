@@ -6,6 +6,7 @@ import {
     TouchableOpacity,
     StyleSheet,
     Alert,
+    Image,
 } from 'react-native';
 import { Link, router } from 'expo-router';
 import { useAuth } from "@/context/AuthContext";
@@ -38,6 +39,10 @@ export default function Login() {
 
     return (
         <View style={styles.container}>
+            <Image
+                style = {styles.titleImage}
+                source={require('../../assets/images/RepSense_Text_Icon_White.png')}
+            />
             <Text style={styles.title}>Welcome</Text>
             <Text style={styles.subtitle}>Sign in to your account</Text>
 
@@ -145,5 +150,11 @@ const styles = StyleSheet.create({
         color: '#0A6BCC',
         fontSize: 14,
         fontWeight: '600',
+    },
+    titleImage: {
+        marginBottom: 25,
+        alignSelf: 'center',
+        width: '90%',
+        height: '15%',
     },
 });

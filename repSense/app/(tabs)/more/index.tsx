@@ -8,6 +8,7 @@ import {
     Modal,
     TouchableOpacity,
     Animated,
+    useWindowDimensions,
 } from 'react-native'
 import React, { useRef, useEffect, useState } from 'react'
 import { FontAwesome, Ionicons, MaterialCommunityIcons, MaterialIcons, Octicons } from "@expo/vector-icons";
@@ -57,10 +58,24 @@ function ConnectableDevice({
     );
 }
 
+const FITTING_IMAGES = [
+    require('../../../assets/fittingInstructions/1.png'),
+    require('../../../assets/fittingInstructions/2.png'),
+    require('../../../assets/fittingInstructions/3.png'),
+    require('../../../assets/fittingInstructions/4.png'),
+    require('../../../assets/fittingInstructions/5.png'),
+    require('../../../assets/fittingInstructions/6.png'),
+    require('../../../assets/fittingInstructions/7.png'),
+    require('../../../assets/fittingInstructions/8.png'),
+    require('../../../assets/fittingInstructions/9.png'),
+];
+
 const Index = () => {
+    const { width, height } = useWindowDimensions();
     const [showDeviceModal, setShowDeviceModal] = useState(false);
     const [showUserGuide, setShowUserGuide] = useState(false);
     const [showFittingInstructions, setShowFittingInstructions] = useState(false);
+    const [fittingPage, setFittingPage] = useState(0);
     const [signOut, setSignOut] = useState(false);
 
     const {
@@ -313,15 +328,47 @@ const Index = () => {
             <Modal
                 visible={showFittingInstructions}
                 animationType="slide"
-                presentationStyle="formSheet"
-                allowSwipeDismissal={true}
+                presentationStyle="fullScreen"
                 onRequestClose={() => setShowFittingInstructions(false)}
             >
-                <View style={styles.modalHeaderSmall}>
-                    <Pressable onPress={() => setShowFittingInstructions(false)}>
-                        <Text style={styles.modalBack}>Close</Text>
+                <View style={{ flex: 1, backgroundColor: '#000' }}>
+                    {/* Close button overlaid on top */}
+                    <Pressable
+                        style={styles.fittingClose}
+                        onPress={() => { setShowFittingInstructions(false); setFittingPage(0); }}
+                    >
+                        <Text style={styles.fittingCloseText}>Close</Text>
                     </Pressable>
-                    <Text style={styles.modalTitleSmall}>Fitting Instructions</Text>
+
+                    {/* Swipeable images */}
+                    <ScrollView
+                        horizontal
+                        pagingEnabled
+                        showsHorizontalScrollIndicator={false}
+                        onMomentumScrollEnd={e => {
+                            const page = Math.round(e.nativeEvent.contentOffset.x / width);
+                            setFittingPage(page);
+                        }}
+                        style={{ flex: 1 }}
+                    >
+                        {FITTING_IMAGES.map((src, i) => (
+                            <Image
+                                key={i}
+                                source={src}
+                                style={{ width, height, resizeMode: 'contain' }}
+                            />
+                        ))}
+                    </ScrollView>
+
+                    {/* Page dots */}
+                    <View style={styles.dotsRow}>
+                        {FITTING_IMAGES.map((_, i) => (
+                            <View
+                                key={i}
+                                style={[styles.dot, i === fittingPage && styles.dotActive]}
+                            />
+                        ))}
+                    </View>
                 </View>
             </Modal>
 
@@ -514,5 +561,41 @@ const styles = StyleSheet.create({
         fontSize: 14,
         fontFamily: 'Avenir',
         color: '#5C697D',
+    },
+    fittingClose: {
+        position: 'absolute',
+        top: 60,
+        left: 20,
+        zIndex: 10,
+        backgroundColor: 'rgba(0,0,0,0.45)',
+        borderRadius: 16,
+        paddingHorizontal: 14,
+        paddingVertical: 6,
+    },
+    fittingCloseText: {
+        color: '#FFF',
+        fontFamily: 'Avenir',
+        fontWeight: '600',
+        fontSize: 15,
+    },
+    dotsRow: {
+        position: 'absolute',
+        bottom: 40,
+        width: '100%',
+        flexDirection: 'row',
+        justifyContent: 'center',
+        gap: 8,
+    },
+    dot: {
+        width: 8,
+        height: 8,
+        borderRadius: 4,
+        backgroundColor: 'rgba(255,255,255,0.4)',
+    },
+    dotActive: {
+        backgroundColor: '#FFF',
+        width: 10,
+        height: 10,
+        borderRadius: 5,
     },
 });
