@@ -51,47 +51,68 @@ static void spi_read_bytes(uint8_t reg, uint8_t *buf, uint8_t len)
 bool imu_init()
 {
     Serial.println("Initializing IMU...");
-    delay(1000);
+    // delay(1000);
 
     pinMode(IMU_PIN_CS, OUTPUT);
     
-    pinMode(IMU_PIN_INT1, INPUT);
-    pinMode(IMU_PIN_INT2, INPUT);
 
-    digitalWrite(IMU_PIN_INT1, LOW);
-    digitalWrite(IMU_PIN_INT2, LOW);
 
 
     Serial.println("IMU Pin Mode...");
-    delay(1000);
+    // delay(1000);
 
     Serial.println("IMU Digital Write High...");
-    delay(1000);
+    // delay(1000);
     digitalWrite(IMU_PIN_CS, HIGH);
 
     // INT pins as inputs (optional — for future use)
     Serial.println("IMU Int Pins...");
-    delay(1000);
+    // delay(1000);
 
+    pinMode(IMU_PIN_INT1, INPUT);
+    pinMode(IMU_PIN_INT2, INPUT);
 
+    // digitalWrite(IMU_PIN_INT1, LOW);
+    // digitalWrite(IMU_PIN_INT2, LOW);
 
         Serial.println(" IMU SPI Begin...");
-    delay(1000);
+    // delay(1000);
 
     SPI.begin(IMU_PIN_SCLK, IMU_PIN_MISO, IMU_PIN_MOSI);
 
         Serial.println("IMU Begin Transaction...");
-    delay(1000);
+    // delay(1000);
 
-    SPI.beginTransaction(SPISettings(2000000, MSBFIRST, SPI_MODE1));
+    SPI.beginTransaction(SPISettings(2000000, MSBFIRST, SPI_MODE3));
     // ISM330IS supports SPI mode 0 and 3, up to 10 MHz
 
-    delay(10);  // Let SPI settle after init
+    // // --- Flush IMU SPI state ---
+    // // Strapping pins (IO0/IO1/IO2) get toggled during ESP32-H2 boot,
+    // // which corrupts the ISM330IS SPI state machine. Fix: drive CS high,
+    // // clock out dummy bytes to flush any partial transaction, then
+    // // do a clean CS toggle to resync.
+    // digitalWrite(IMU_PIN_CS, HIGH);
+    // delay(1);
+    // // Clock 16 dummy bytes with CS high to clear any stuck state
+    // for (int i = 0; i < 16; i++)
+    //     SPI.transfer(0xFF);
+    // delay(1);
+    // // Do a dummy read to resync the protocol
+    // digitalWrite(IMU_PIN_CS, LOW);
+    // SPI.transfer(0xFF);
+    // SPI.transfer(0xFF);
+    // digitalWrite(IMU_PIN_CS, HIGH);
+    // delay(10);
 
-    // Check WHO_AM_I
-            Serial.println("Read WHO AM I...");
-    delay(1000);
-    uint8_t id = read_register(REG_WHO_AM_I);
+    // Check WHO_AM_I (try a few times in case first read is stale)
+    uint8_t id = 0;
+    for (int attempt = 0; attempt < 5; attempt++)
+    {
+        id = read_register(REG_WHO_AM_I);
+        Serial.printf("WHO_AM_I attempt %d: 0x%02X\n", attempt + 1, id);
+        if (id == ISM330IS_ID) break;
+        delay(10);
+    }
 
     if (id != ISM330IS_ID)
     {
@@ -101,7 +122,7 @@ bool imu_init()
 
     // Software reset
             Serial.println("IMU Software Reset...");
-    delay(1000);
+    // delay(1000);
 
     write_register(REG_CTRL3_C, 0x01);
     delay(10);
@@ -112,7 +133,7 @@ bool imu_init()
     // Accel: 208 Hz, ±4g
     // CTRL1_XL = 0x58 -> ODR=208Hz(0101), FS=±4g(10), LPF2_XL_EN=0
             Serial.println("IMU Accel Config...");
-    delay(1000);
+    // delay(1000);
 
     write_register(REG_CTRL1_XL, 0x58);
 
@@ -120,7 +141,7 @@ bool imu_init()
     // CTRL2_G = 0x54 -> ODR=208Hz(0101), FS=500dps(01)
 
             Serial.println("IMU GYRO Config...");
-    delay(1000);
+    // delay(1000);
 
     write_register(REG_CTRL2_G, 0x54);
 

@@ -8,6 +8,12 @@
 // Change to 2 for Bar Cap 2
 #define CAP_ID 1
 
+// I2C Pins
+#define IMU_ADDR 0x6B
+#define I2C_SDA_PIN 0 
+#define I2C_SCL_PIN 4
+#define I2C_FREQ 400000
+
 // SPI Pins for IMU
 #define IMU_PIN_MOSI   0   
 #define IMU_PIN_CS     1   

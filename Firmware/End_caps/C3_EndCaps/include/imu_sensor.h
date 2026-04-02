@@ -9,7 +9,7 @@
 #define REG_WHO_AM_I   0x0F
 #define REG_OUTX_L_G   0x22  // Gyro data start
 #define REG_OUTX_L_A   0x28  // Accel data start
-#define ISM330IS_ID    0x00  // Expected WHO_AM_I value
+#define ISM330IS_ID    0x22  // Expected WHO_AM_I value
 
 // Sensitivity: ±4g range -> 0.122 mg/LSB
 #define ACCEL_SENSITIVITY 0.000122f  // g per LSB

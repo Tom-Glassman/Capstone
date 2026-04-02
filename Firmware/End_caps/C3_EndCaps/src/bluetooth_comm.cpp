@@ -68,7 +68,7 @@ bool ble_init(CmdCallback on_command)
     if (!pCmdChar) { Serial.println("BLE: Cmd char creation failed!"); return false; }
     pCmdChar->setCallbacks(new CmdCharCallbacks());
 
-    pService->start();
+    // pService->start();
 
     NimBLEAdvertising *pAdv = NimBLEDevice::getAdvertising();
     pAdv->addServiceUUID(DATA_SERVICE_UUID);
