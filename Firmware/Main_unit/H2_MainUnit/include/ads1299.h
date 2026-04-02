@@ -43,4 +43,3 @@ ADS1299_Frame ads1299_read_frame();
 uint8_t ads1299_read_register(uint8_t addr);
 
 #endif // ADS1299_H
-

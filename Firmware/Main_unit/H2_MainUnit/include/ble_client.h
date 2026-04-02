@@ -21,7 +21,7 @@ struct CapConnection
     const char *target_name;
 };
 
-// Callback classes (NimBLE v2.x signatures)
+// Callback classes
 class Cap1ClientCallbacks : public NimBLEClientCallbacks
 {
     void onConnect(NimBLEClient *pClient) override;
