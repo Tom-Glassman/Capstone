@@ -5,16 +5,31 @@
 
 // --- Bar Cap Data Packet ---
 // Sent from Bar Cap to Main Unit via BLE
-// Total: 14 bytes
+// Total: 16 bytes
 struct __attribute__((packed)) CapDataPacket
 {
+    uint8_t  packet_type;    // PACKET_TYPE_CAP_DATA (0x01)
     uint32_t time;           // ms since exercise start
     uint8_t  cap_id;         // 1 or 2
     int16_t  bar_tilt;       // tilt from starting position (radians * 1000)
     int16_t  vert_accel;     // vertical acceleration (m/s^2 * 100)
     int16_t  horiz_accel;    // horizontal acceleration (m/s^2 * 100)
     int16_t  lateral_accel;  // lateral acceleration (m/s^2 * 100)
+    uint8_t  phase;          // exercise phase (0=rest, 1=concentric, 2=eccentric)
     uint8_t  status;         // system status code
+};
+
+// --- Rep Metadata Packet ---
+// Total: 20 bytes
+struct __attribute__((packed)) Cap_RepMetadataPacket
+{
+    uint8_t  packet_type;      // PACKET_TYPE_REP_META (0x02)
+    uint8_t  cap_id;
+    uint16_t rep_count;
+    uint32_t tick_rep_start;
+    uint32_t tick_pause;
+    uint32_t tick_ascent;
+    uint32_t tick_rep_end;
 };
 
 // --- Body System Data Packet ---
@@ -36,6 +51,14 @@ struct __attribute__((packed)) MainUnitPacket
     uint8_t  cap1_data[sizeof(CapDataPacket)];     // raw bytes from cap 1 (14)
     uint8_t  cap2_data[sizeof(CapDataPacket)];     // raw bytes from cap 2 (14)
     uint8_t  body_data[sizeof(BodyDataPacket)];    // EMG data (29)
+    uint8_t  status;                               // main unit status code
+};
+
+// Total: 4 + 20 + 1 = 25 bytes
+struct __attribute__((packed)) RepMetadata_MainPacket
+{
+    uint32_t time;                                 // ms since exercise start
+    uint8_t  rep_meta_data[sizeof(Cap_RepMetadataPacket)];     // raw bytes from cap 1 (20)
     uint8_t  status;                               // main unit status code
 };
 

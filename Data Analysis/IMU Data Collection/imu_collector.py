@@ -4,20 +4,23 @@ import os
 from datetime import datetime
 import threading
 import sys
-import tty
-import termios
 import signal
 
-PORT = "/dev/tty.usbserial-2120"
+# Windows compatibility
+if sys.platform == 'win32':
+    import msvcrt
+else:
+    import tty
+    import termios
+
+PORT = "COM4"
 BAUD = 115200
 
-# --- Phase cycle ---
 PHASES = ["rep_start", "pause", "ascent", "rep_end"]
 phase_index = 0
 flag = ""
 flag_lock = threading.Lock()
 
-# --- File handles ---
 csv_file = None
 ser = None
 
@@ -34,13 +37,16 @@ signal.signal(signal.SIGINT, cleanup)
 signal.signal(signal.SIGTERM, cleanup)
 
 def get_key():
-    fd = sys.stdin.fileno()
-    old = termios.tcgetattr(fd)
-    try:
-        tty.setraw(fd)
-        return sys.stdin.read(1)
-    finally:
-        termios.tcsetattr(fd, termios.TCSADRAIN, old)
+    if sys.platform == 'win32':
+        return msvcrt.getwch()
+    else:
+        fd = sys.stdin.fileno()
+        old = termios.tcgetattr(fd)
+        try:
+            tty.setraw(fd)
+            return sys.stdin.read(1)
+        finally:
+            termios.tcsetattr(fd, termios.TCSADRAIN, old)
 
 def key_listener():
     global flag, phase_index

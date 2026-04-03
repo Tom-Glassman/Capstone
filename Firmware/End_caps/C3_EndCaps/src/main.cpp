@@ -99,7 +99,7 @@ void setup()
         Serial.println("ERROR: BLE init failed!");
     }
 
-    running = true;
+    // running = true;
     exercise_start_ms = millis();
     Serial.println("Setup complete. Waiting for connection...");
 }
@@ -137,7 +137,7 @@ void loop()
 
     // ── Normal operation: throttled ISPU reads + full rate IMU ──
 
-    // Read ISPU phase at ~10 Hz
+    Read ISPU phase at ~10 Hz
     static uint32_t last_phase_read = 0;
     if (millis() - last_phase_read > 100)
     {

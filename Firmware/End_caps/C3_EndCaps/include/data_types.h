@@ -8,7 +8,7 @@
 
 // --- Bar Cap Data Packet ---
 // Sent from Bar Cap to Main Unit via BLE
-// Total: 14 bytes
+// Total: 16 bytes
 struct __attribute__((packed)) CapDataPacket
 {
     uint8_t  packet_type;    // PACKET_TYPE_CAP_DATA (0x01)

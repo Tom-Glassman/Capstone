@@ -5,7 +5,7 @@ Configuration for the bench press IMU data labeller.
 # --- Session to label ---
 # Set this to the session folder name you want to label
 # e.g. "2026-04-01_22-05-18"
-SESSION = "2026-04-02_13-44-05"
+SESSION = "2026-04-03_14-18-04"
 
 # --- Rep Phase Definitions ---
 REP_PHASES = [
