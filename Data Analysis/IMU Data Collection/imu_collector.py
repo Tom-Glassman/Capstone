@@ -65,18 +65,20 @@ filename = f"raw_imu_csvs/{datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}.csv"
 ser = serial.Serial(PORT, BAUD, timeout=1)
 csv_file = open(filename, "w", newline="")
 writer = csv.writer(csv_file)
-writer.writerow(["tick", "ax", "ay", "az", "gx", "gy", "gz", "flag"])
+writer.writerow(["Time (s)", "Ax", "Ay", "Az", "Gx", "Gy", "Gz", "flag"])
 
 print(f"Logging to {filename}")
 while True:
     line = ser.readline().decode("utf-8", errors="ignore").strip()
     if line.startswith("tick:"):
         parts = dict(p.split(":") for p in line.split())
+        tick_val = int(parts["tick"])
+        time_s = tick_val / 52.0
         with flag_lock:
             current_flag = flag
             flag = ""
         writer.writerow([
-            parts["tick"], parts["ax"], parts["ay"], parts["az"],
+            time_s, parts["ax"], parts["ay"], parts["az"],
             parts["gx"], parts["gy"], parts["gz"],
             current_flag
         ])

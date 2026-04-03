@@ -3,18 +3,35 @@
 
 #include <cstdint>
 
+#define PACKET_TYPE_CAP_DATA  0x01
+#define PACKET_TYPE_REP_META  0x02
+
 // --- Bar Cap Data Packet ---
 // Sent from Bar Cap to Main Unit via BLE
 // Total: 14 bytes
 struct __attribute__((packed)) CapDataPacket
 {
+    uint8_t  packet_type;    // PACKET_TYPE_CAP_DATA (0x01)
     uint32_t time;           // ms since exercise start
     uint8_t  cap_id;         // 1 or 2
     int16_t  bar_tilt;       // tilt from starting position (radians * 1000)
     int16_t  vert_accel;     // vertical acceleration (m/s^2 * 100)
     int16_t  horiz_accel;    // horizontal acceleration (m/s^2 * 100)
     int16_t  lateral_accel;  // lateral acceleration (m/s^2 * 100)
+    uint8_t  phase;          // exercise phase, 0=idle 1=descent 2=pause 3=ascent
     uint8_t  status;         // system status code
+};
+
+
+struct __attribute__((packed)) RepMetadataPacket
+{
+    uint8_t  packet_type;      // PACKET_TYPE_REP_META (0x02)
+    uint8_t  cap_id;
+    uint16_t rep_count;
+    uint32_t tick_rep_start;
+    uint32_t tick_pause;
+    uint32_t tick_ascent;
+    uint32_t tick_rep_end;
 };
 
 // --- Body System Data Packet ---

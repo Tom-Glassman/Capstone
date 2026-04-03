@@ -29276,14 +29276,14 @@
 				{ "comment": "Sensor configuration" },
 				{ "type": "write", "address": "0x0E", "data": "0x80" },
 				{ "type": "write", "address": "0x15", "data": "0x00" },
-				{ "type": "write", "address": "0x18", "data": "0x20" },
+				{ "type": "write", "address": "0x18", "data": "0x30" },
 				{ "type": "write", "address": "0x5E", "data": "0x02" },
 				{ "type": "write", "address": "0x01", "data": "0x80" },
 				{ "type": "write", "address": "0x02", "data": "0x01" },
-				{ "type": "write", "address": "0x50", "data": "0x01" },
-				{ "type": "write", "address": "0x70", "data": "0x01" },
+				{ "type": "write", "address": "0x50", "data": "0x03" },
+				{ "type": "write", "address": "0x70", "data": "0x03" },
 				{ "type": "write", "address": "0x01", "data": "0x00" },
-				{ "type": "write", "address": "0x10", "data": "0x2C" }
+				{ "type": "write", "address": "0x10", "data": "0x3C" }
 			]
 		}
 	]

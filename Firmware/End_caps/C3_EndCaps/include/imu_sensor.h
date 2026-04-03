@@ -33,13 +33,14 @@ struct ImuData
 // Processed values for the data packet
 struct ProcessedImu 
 {
-    int16_t bar_tilt;    // tilt from starting position (radians * 1000)
-    int16_t accel_x;     // m/s^2 * 100
-    int16_t accel_y;     // m/s^2 * 100
-    int16_t accel_z;     // m/s^2 * 100
-    int16_t gyro_x;      // rad/s * 1000
-    int16_t gyro_y;      // rad/s * 1000
-    int16_t gyro_z;      // rad/s * 1000
+    int16_t bar_tilt;
+    int16_t accel_x;
+    int16_t accel_y;
+    int16_t accel_z;
+    int16_t gyro_x;
+    int16_t gyro_y;
+    int16_t gyro_z;
+    uint8_t phase;       // from ISPU: 0=idle, 1=descent, 2=pause, 3=ascent
 };
 
 bool imu_init();

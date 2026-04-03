@@ -29425,14 +29425,14 @@ static const struct mems_conf_op ispu_conf_conf_0[] = {
 	// Sensor configuration
 	{ .type = MEMS_CONF_OP_TYPE_WRITE, .address = 0x0E, .data = 0x80 },
 	{ .type = MEMS_CONF_OP_TYPE_WRITE, .address = 0x15, .data = 0x00 },
-	{ .type = MEMS_CONF_OP_TYPE_WRITE, .address = 0x18, .data = 0x20 },
+	{ .type = MEMS_CONF_OP_TYPE_WRITE, .address = 0x18, .data = 0x30 },
 	{ .type = MEMS_CONF_OP_TYPE_WRITE, .address = 0x5E, .data = 0x02 },
 	{ .type = MEMS_CONF_OP_TYPE_WRITE, .address = 0x01, .data = 0x80 },
 	{ .type = MEMS_CONF_OP_TYPE_WRITE, .address = 0x02, .data = 0x01 },
-	{ .type = MEMS_CONF_OP_TYPE_WRITE, .address = 0x50, .data = 0x01 },
-	{ .type = MEMS_CONF_OP_TYPE_WRITE, .address = 0x70, .data = 0x01 },
+	{ .type = MEMS_CONF_OP_TYPE_WRITE, .address = 0x50, .data = 0x03 },
+	{ .type = MEMS_CONF_OP_TYPE_WRITE, .address = 0x70, .data = 0x03 },
 	{ .type = MEMS_CONF_OP_TYPE_WRITE, .address = 0x01, .data = 0x00 },
-	{ .type = MEMS_CONF_OP_TYPE_WRITE, .address = 0x10, .data = 0x2C }
+	{ .type = MEMS_CONF_OP_TYPE_WRITE, .address = 0x10, .data = 0x3C }
 };
 
 static const struct mems_conf_op_list ispu_conf_confs[ISPU_CONF_SENSORS_NUM] = {

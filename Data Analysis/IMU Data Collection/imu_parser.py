@@ -30,21 +30,19 @@ df = pd.read_csv(filepath)
 ACCEL_SENS = 0.000244   # g per LSB (±8g range)
 GYRO_SENS  = 0.01750    # dps per LSB (±500dps)
 
-# --- Rename columns and convert time only ---
-def _rename_columns(d):
-    d = d.rename(columns={
-        "tick": "Time (s)",
-        "ax": "Ax", "ay": "Ay", "az": "Az",
-        "gx": "Gx", "gy": "Gy", "gz": "Gz",
-        "flag": "flag"
-    })
-    d["Time (s)"] = (d["Time (s)"] - d["Time (s)"].iloc[0]) / 52.0
+# --- Reset time to start at 0 ---
+def _reset_time(d):
+    d = d.copy()
+    d["Time (s)"] = d["Time (s)"] - d["Time (s)"].iloc[0]
     return d
 
-# --- Drop invalid rows ---
-df = df[df["tick"] != 4294967295].reset_index(drop=True)
-tick_diff = df["tick"].diff().abs()
-df = df[tick_diff < tick_diff.median() * 10].reset_index(drop=True)
+# --- Drop invalid rows (0xFFFFFFFF tick = failed I2C reads) ---
+# Time (s) = tick / 52.0, so 4294967295 / 52.0 = 82595524.9
+df = df[df["Time (s)"] < 82000000].reset_index(drop=True)
+
+# Drop large time jumps (I2C glitches)
+time_diff = df["Time (s)"].diff().abs()
+df = df[time_diff < time_diff.median() * 10].reset_index(drop=True)
 
 # --- Parse reps ---
 in_rep = False
@@ -64,7 +62,7 @@ for i, row in df.iterrows():
             idle_df = df.iloc[last_rep_end_idx:i].copy()
             if len(idle_df) > 1:
                 idle_count += 1
-                idle_df = _rename_columns(idle_df)
+                idle_df = _reset_time(idle_df)
                 out_path = os.path.join(IDLE_DIR, f"idle{idle_count:03d}.csv")
                 idle_df.to_csv(out_path, index=False)
                 print(f"  Saved idle {idle_count}: {len(idle_df)} rows")
@@ -79,7 +77,7 @@ for i, row in df.iterrows():
 
         rep_df = df.iloc[rep_start_idx:i+1].copy()
         rep_count += 1
-        rep_df = _rename_columns(rep_df)
+        rep_df = _reset_time(rep_df)
         out_path = os.path.join(REPS_DIR, f"rep{rep_count:03d}.csv")
         rep_df.to_csv(out_path, index=False)
         print(f"  Saved rep {rep_count}: {len(rep_df)} rows -> {os.path.basename(out_path)}")
@@ -95,7 +93,7 @@ if last_rep_end_idx < len(df):
     idle_df = df.iloc[last_rep_end_idx:].copy()
     if len(idle_df) > 1:
         idle_count += 1
-        idle_df = _rename_columns(idle_df)
+        idle_df = _reset_time(idle_df)
         out_path = os.path.join(IDLE_DIR, f"idle{idle_count:03d}.csv")
         idle_df.to_csv(out_path, index=False)
         print(f"  Saved idle {idle_count}: {len(idle_df)} rows")

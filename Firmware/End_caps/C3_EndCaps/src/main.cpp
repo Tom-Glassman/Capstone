@@ -6,30 +6,35 @@
 #include "bluetooth_comm.h"
 #include "ispu_loader.h"
 
-static bool running = false;       // true when RUN command active
-static bool send_once = false;     // true for single PING/CONN_TEST response
+// ── Comment out this line for normal operation ──
+#define DATA_COLLECTION_MODE
+
+static bool running = false;
+static bool send_once = false;
 static uint8_t system_status = STATUS_OK;
 static uint32_t exercise_start_ms = 0;
-static uint32_t last_tick = 0;
 
-// Build the data packet from processed IMU readings
+static uint8_t cached_phase = 0;
+static uint16_t cached_rep_count = 0;
+
 CapDataPacket build_packet(const ProcessedImu &imu)
 {
     uint32_t elapsed = millis() - exercise_start_ms;
 
     CapDataPacket pkt;
+    pkt.packet_type   = PACKET_TYPE_CAP_DATA;
     pkt.time          = elapsed;
     pkt.cap_id        = CAP_ID;
     pkt.bar_tilt      = imu.bar_tilt;
     pkt.vert_accel    = imu.accel_z;
     pkt.horiz_accel   = imu.accel_x;
     pkt.lateral_accel = imu.accel_y;
+    pkt.phase         = cached_phase;
     pkt.status        = system_status;
 
     return pkt;
 }
 
-// Handle incoming commands from Main Unit
 void on_command(uint8_t raw)
 {
     ParsedCommand cmd = parse_command(raw);
@@ -76,7 +81,6 @@ void setup()
     delay(1000);
     Serial.printf("\n=== Bar Cap %d Starting ===\n", CAP_ID);
 
-    // Init IMU
     if (!imu_init())
     {
         system_status = STATUS_IMU_ERR;
@@ -85,82 +89,130 @@ void setup()
 
     imu_calibrate();
 
-    // Init ISPU
     if (!ispu_load()) {
         Serial.println("ISPU load failed");
         return;
     }
 
-    // Init BLE
     if (!ble_init(on_command))
     {
         Serial.println("ERROR: BLE init failed!");
     }
 
+    running = true;
+    exercise_start_ms = millis();
     Serial.println("Setup complete. Waiting for connection...");
 }
 
 void loop()
 {
-    //removed for testing 
-    
-    if (!ble_is_connected()) 
+    /*
+    if (!ble_is_connected())
     {
         delay(100);
         return;
     }
-
-    // Only send data when commanded, removing for testing
 
     if (!running && !send_once)
     {
         delay(10);
         return;
     }
+    */
 
+#ifdef DATA_COLLECTION_MODE
 
-    //read ISPU output, only process if new data available. rn for debugging just print
-    
+    // ── Data collection: print every new ISPU tick at ~52 Hz ──
+    IspuOutput raw_ispu = ispu_read_output();
+    static uint32_t last_tick_seen = 0;
+    if (raw_ispu.tick != last_tick_seen)
+    {
+        last_tick_seen = raw_ispu.tick;
+        Serial.printf("tick:%lu ax:%d ay:%d az:%d gx:%d gy:%d gz:%d\n",
+            raw_ispu.tick, raw_ispu.accel_x, raw_ispu.accel_y, raw_ispu.accel_z,
+            raw_ispu.gyro_x, raw_ispu.gyro_y, raw_ispu.gyro_z);
+    }
 
-    // IspuOutput ispu = ispu_read_output();
-    // if (ispu.tick != last_tick) {
-    //     last_tick = ispu.tick;
-    //     Serial.printf("tick:%lu ax:%d ay:%d az:%d gx:%d gy:%d gz:%d\n", ispu.tick, ispu.accel_x, ispu.accel_y, ispu.accel_z, ispu.gyro_x, ispu.gyro_y, ispu.gyro_z);
-    // }
+#else
 
-    // Read and process IMU
+    // ── Normal operation: throttled ISPU reads + full rate IMU ──
+
+    // Read ISPU phase at ~10 Hz
+    static uint32_t last_phase_read = 0;
+    if (millis() - last_phase_read > 100)
+    {
+        IspuPhase ph = ispu_read_phase();
+        cached_phase = ph.phase;
+        cached_rep_count = ph.rep_count;
+        last_phase_read = millis();
+    }
+
+    // Check for completed rep at ~10 Hz
+    static uint32_t last_meta_check = 0;
+    if (millis() - last_meta_check > 100)
+    {
+        IspuRepMeta meta = ispu_read_rep_meta();
+        if (meta.rep_complete)
+        {
+            RepMetadataPacket rep_pkt;
+            rep_pkt.packet_type    = PACKET_TYPE_REP_META;
+            rep_pkt.cap_id         = CAP_ID;
+            rep_pkt.rep_count      = meta.rep_count;
+            rep_pkt.tick_rep_start = meta.tick_rep_start;
+            rep_pkt.tick_pause     = meta.tick_pause;
+            rep_pkt.tick_ascent    = meta.tick_ascent;
+            rep_pkt.tick_rep_end   = meta.tick_rep_end;
+            ble_send_data((uint8_t *)&rep_pkt, sizeof(rep_pkt));
+
+            Serial.printf("REP %d complete | start:%lu pause:%lu ascent:%lu end:%lu\n",
+                meta.rep_count, meta.tick_rep_start, meta.tick_pause,
+                meta.tick_ascent, meta.tick_rep_end);
+        }
+        last_meta_check = millis();
+    }
+
+    // ISPU debug print at ~2 Hz
+    static uint32_t last_ispu_dbg = 0;
+    if (millis() - last_ispu_dbg > 500)
+    {
+        IspuOutput raw_ispu = ispu_read_output();
+        Serial.printf("[ISPU] tick=%lu ax=%d az=%d | phase=%d rep=%d\n",
+            raw_ispu.tick, raw_ispu.accel_x, raw_ispu.accel_z,
+            cached_phase, cached_rep_count);
+        last_ispu_dbg = millis();
+    }
+
+    // Read and process IMU at full rate
     ImuData raw;
     if (imu_read(raw))
     {
         ProcessedImu p_data = imu_process(raw);
+        p_data.phase = cached_phase;
 
-        // Build and send packet
         CapDataPacket pkt = build_packet(p_data);
         ble_send_data((uint8_t *)&pkt, sizeof(pkt));
 
         if (running)
         {
-            // Log at reduced rate for debugging (every ~1s)
             static uint32_t last_log = 0;
             if (millis() - last_log > 1000)
             {
-                Serial.printf("tilt=%.3f | ax=%.2f ay=%.2f az=%.2f m/s^2\n",
+                Serial.printf("tilt=%.3f | ax=%.2f ay=%.2f az=%.2f | phase=%d rep=%d\n",
                     p_data.bar_tilt / 1000.0f,
                     p_data.accel_x / 100.0f,
                     p_data.accel_y / 100.0f,
-                    p_data.accel_z / 100.0f);
+                    p_data.accel_z / 100.0f,
+                    cached_phase, cached_rep_count);
                 last_log = millis();
             }
         }
     }
 
-    // Clear single-shot flag after one send
     if (send_once)
     {
         send_once = false;
     }
 
-    // ~200 Hz sample rate when running
     if (running)
     {
         delay(5);
@@ -169,4 +221,6 @@ void loop()
     {
         delay(100);
     }
+
+#endif
 }
