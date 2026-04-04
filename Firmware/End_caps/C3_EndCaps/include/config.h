@@ -24,7 +24,7 @@
 #define CMD_CHAR_UUID     "d986cd1e-8b2e-46b4-96ec-cef556c190e0"
 
 // --- Data Packet Size ---
-// time(4) + cap_id(1) + tilt(2) + vert_accel(2) + horiz_accel(2) + lateral_accel(2) + status(1) = 14
+// packet_type(1) + time(4) + cap_id(1) + tilt(2) + vert_accel(2) + horiz_accel(2) + lateral_accel(2) + phase(1) + status(1) = 16
 #define DATA_PACKET_SIZE sizeof(CapDataPacket)
 
 #endif // CONFIG_H

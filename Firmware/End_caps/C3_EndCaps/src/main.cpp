@@ -99,26 +99,24 @@ void setup()
         Serial.println("ERROR: BLE init failed!");
     }
 
-    // running = true;
+    running = true;
     exercise_start_ms = millis();
     Serial.println("Setup complete. Waiting for connection...");
 }
 
 void loop()
 {
-    /*
-    if (!ble_is_connected())
-    {
-        delay(100);
-        return;
-    }
+    // if (!ble_is_connected())
+    // {
+    //     delay(100);
+    //     return;
+    // }
 
-    if (!running && !send_once)
-    {
-        delay(10);
-        return;
-    }
-    */
+    // if (!running && !send_once)
+    // {
+    //     delay(10);
+    //     return;
+    // }
 
 #ifdef DATA_COLLECTION_MODE
 
@@ -137,7 +135,7 @@ void loop()
 
     // ── Normal operation: throttled ISPU reads + full rate IMU ──
 
-    Read ISPU phase at ~10 Hz
+    // Read ISPU phase at ~10 Hz
     static uint32_t last_phase_read = 0;
     if (millis() - last_phase_read > 100)
     {
@@ -172,15 +170,15 @@ void loop()
     }
 
     // ISPU debug print at ~2 Hz
-    static uint32_t last_ispu_dbg = 0;
-    if (millis() - last_ispu_dbg > 500)
-    {
-        IspuOutput raw_ispu = ispu_read_output();
-        Serial.printf("[ISPU] tick=%lu ax=%d az=%d | phase=%d rep=%d\n",
-            raw_ispu.tick, raw_ispu.accel_x, raw_ispu.accel_z,
-            cached_phase, cached_rep_count);
-        last_ispu_dbg = millis();
-    }
+    // static uint32_t last_ispu_dbg = 0;
+    // if (millis() - last_ispu_dbg > 500)
+    // {
+    //     IspuOutput raw_ispu = ispu_read_output();
+    //     Serial.printf("[ISPU] tick=%lu ax=%d az=%d | phase=%d rep=%d\n",
+    //         raw_ispu.tick, raw_ispu.accel_x, raw_ispu.accel_z,
+    //         cached_phase, cached_rep_count);
+    //     last_ispu_dbg = millis();
+    // }
 
     // Read and process IMU at full rate
     ImuData raw;

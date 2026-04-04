@@ -3,6 +3,13 @@
 
 #include <cstdint>
 
+// --- Packet Type Tags ---
+// First byte of every packet from a Bar Cap, so the Main Unit
+// can distinguish CapDataPacket from RepMetadataPacket on the
+// same BLE characteristic.
+#define PACKET_TYPE_CAP_DATA  0x01
+#define PACKET_TYPE_REP_META  0x02
+
 // --- Bar Cap Data Packet ---
 // Sent from Bar Cap to Main Unit via BLE
 // Total: 16 bytes
@@ -44,21 +51,27 @@ struct __attribute__((packed)) BodyDataPacket
 
 // --- Main Unit Aggregate Packet ---
 // Sent from Main Unit to App via BLE
-// Total: 4 + 14 + 14 + 29 + 1 = 62 bytes
+// Total: 1 + 4 + 16 + 16 + 29 + 1 = 67 bytes
+#define PACKET_TYPE_MAIN_DATA 0x01   // regular sensor data from Main Unit -> App
+
 struct __attribute__((packed)) MainUnitPacket
 {
+    
     uint32_t time;                                 // ms since exercise start
-    uint8_t  cap1_data[sizeof(CapDataPacket)];     // raw bytes from cap 1 (14)
-    uint8_t  cap2_data[sizeof(CapDataPacket)];     // raw bytes from cap 2 (14)
+    uint8_t  packet_type;                          // PACKET_TYPE_MAIN_DATA (0x01)
+    uint8_t  cap1_data[sizeof(CapDataPacket)];     // raw bytes from cap 1 (16)
+    uint8_t  cap2_data[sizeof(CapDataPacket)];     // raw bytes from cap 2 (16)
     uint8_t  body_data[sizeof(BodyDataPacket)];    // EMG data (29)
     uint8_t  status;                               // main unit status code
 };
 
-// Total: 4 + 20 + 1 = 25 bytes
+// Total: 1 + 4 + 20 + 1 = 26 bytes
 struct __attribute__((packed)) RepMetadata_MainPacket
 {
+    
     uint32_t time;                                 // ms since exercise start
-    uint8_t  rep_meta_data[sizeof(Cap_RepMetadataPacket)];     // raw bytes from cap 1 (20)
+    uint8_t  packet_type;                          // PACKET_TYPE_REP_META (0x02) so app knows this isn't a MainUnitPacket
+    uint8_t  rep_meta_data[sizeof(Cap_RepMetadataPacket)];     // raw bytes from cap (20)
     uint8_t  status;                               // main unit status code
 };
 

@@ -3,6 +3,10 @@
 
 #include <cstdint>
 
+// --- Packet Type Tags ---
+// First byte of every packet sent by Bar Cap, so the Main Unit
+// can distinguish CapDataPacket from RepMetadataPacket on the
+// same BLE characteristic.
 #define PACKET_TYPE_CAP_DATA  0x01
 #define PACKET_TYPE_REP_META  0x02
 
@@ -22,7 +26,9 @@ struct __attribute__((packed)) CapDataPacket
     uint8_t  status;         // system status code
 };
 
-
+// --- Rep Metadata Packet ---
+// Sent from Bar Cap to Main Unit when a rep completes
+// Total: 20 bytes
 struct __attribute__((packed)) RepMetadataPacket
 {
     uint8_t  packet_type;      // PACKET_TYPE_REP_META (0x02)
@@ -32,27 +38,6 @@ struct __attribute__((packed)) RepMetadataPacket
     uint32_t tick_pause;
     uint32_t tick_ascent;
     uint32_t tick_rep_end;
-};
-
-// --- Body System Data Packet ---
-// Sent from Body System to Main Unit (UART)
-// Total: 7 bytes (may grow with more EMG sensors)
-struct __attribute__((packed)) BodyDataPacket
-{
-    uint32_t time;           // ms since exercise start
-    uint16_t emg_data;       // raw EMG sensor data
-    uint8_t  status;         // system status code
-};
-
-// --- Main Unit Aggregate Packet ---
-// Sent from Main Unit to App via BLE
-struct __attribute__((packed)) MainUnitPacket
-{
-    uint32_t time;           // ms since exercise start
-    uint8_t  cap1_data[14];  // raw bytes from cap 1
-    uint8_t  cap2_data[14];  // raw bytes from cap 2
-    uint8_t  body_data[7];   // raw bytes from body system
-    uint8_t  status;         // main unit status code
 };
 
 // --- Status Codes ---
