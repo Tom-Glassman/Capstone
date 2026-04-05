@@ -128,67 +128,69 @@ def analyze_and_push(session: dict, headers: dict,
     else:
         x_fit, y_fit, fit_label = None, None, "Not enough reps for fit"
 
-    # --- build plot ---
-    fig        = plt.figure(figsize=(14, 10))
-    time_range = f"{t_start}s – {t_end}s" if t_start is not None else "full session"
-    exercise   = barbell["exercise"]
-    fig.suptitle(
-        f"{label}  |  {exercise}  |  {time_range}  |  {channel}",
-        fontsize=13, fontweight="bold"
-    )
-    gs = gridspec.GridSpec(3, 1, hspace=0.45)
+# --- encode each subplot as separate base64 ---
 
-    # row 1 — raw EMG signal
-    ax1 = fig.add_subplot(gs[0])
-    ax1.plot(t, sig, lw=0.4, color="tomato", alpha=0.8)
-    ax1.set_title(f"EMG Signal ({channel})")
-    ax1.set_ylabel("Amplitude (int32)")
-    ax1.grid(True, alpha=0.3)
-
-    # row 2 — RMS envelope + rep peaks + fatigue trend
-    ax2 = fig.add_subplot(gs[1], sharex=ax1)
-    ax2.plot(t, env, lw=1, color="steelblue", label="RMS envelope")
-    if len(peaks):
-        ax2.plot(t[peaks], env[peaks], "o", color="orange",
-                 markersize=5, label=f"{len(peaks)} reps detected")
-    if x_fit is not None:
-        ax2.plot(x_fit, y_fit, "--", color="black", lw=1.5, label=fit_label)
-    ax2.set_title("RMS Envelope + Rep Peaks + Fatigue Trend")
-    ax2.set_ylabel("RMS")
-    ax2.legend(fontsize=8, loc="upper right")
-    ax2.grid(True, alpha=0.3)
-
-    # row 3 — per-rep variance
-    ax3 = fig.add_subplot(gs[2])
-    if len(rep_var) >= 2:
-        ax3.bar(rep_t, rep_var, width=0.8, color="gray", alpha=0.6, label="Per-rep variance")
-        coeffs    = np.polyfit(rep_t, rep_var, 1)
-        fit_line  = np.polyval(coeffs, rep_t)
-        delta_var = fit_line[-1] - fit_line[0]
-        ax3.plot(rep_t, fit_line, "--", color="purple", lw=1.5,
-                 label=f"Trend  Δ{delta_var:+.0f}")
-    else:
-        ax3.text(0.5, 0.5, "Not enough reps", ha="center", transform=ax3.transAxes)
-    ax3.set_title("Per-Rep Signal Variance (instability proxy)")
-    ax3.set_xlabel("Time (s)")
-    ax3.set_ylabel("Variance")
-    ax3.legend(fontsize=8, loc="upper left")
-    ax3.grid(True, alpha=0.3)
-
-    # --- encode plot as base64 ---
+def fig_to_b64(fig) -> str:
     buf = io.BytesIO()
-    plt.savefig(buf, format="png", dpi=150)
+    fig.savefig(buf, format="png", dpi=150)
     plt.close(fig)
     buf.seek(0)
-    chart_b64 = base64.b64encode(buf.read()).decode("utf-8")
+    return base64.b64encode(buf.read()).decode("utf-8")
 
-    # --- push to backend ---
-    push_analysis(
-        session_id=session["id"],
-        results={"chart_png_b64": chart_b64},
-        headers=headers
-    )
 
+# row 1 — raw EMG signal
+fig1 = plt.figure(figsize=(14, 4))
+ax1  = fig1.add_subplot(1, 1, 1)
+ax1.plot(t, sig, lw=0.4, color="tomato", alpha=0.8)
+ax1.set_title(f"EMG Signal ({channel})  |  {label}  |  {exercise}")
+ax1.set_ylabel("Amplitude (int32)")
+ax1.grid(True, alpha=0.3)
+chart_emg = fig_to_b64(fig1)
+
+# row 2 — RMS envelope + rep peaks + fatigue trend
+fig2 = plt.figure(figsize=(14, 4))
+ax2  = fig2.add_subplot(1, 1, 1)
+ax2.plot(t, env, lw=1, color="steelblue", label="RMS envelope")
+if len(peaks):
+    ax2.plot(t[peaks], env[peaks], "o", color="orange",
+             markersize=5, label=f"{len(peaks)} reps detected")
+if x_fit is not None:
+    ax2.plot(x_fit, y_fit, "--", color="black", lw=1.5, label=fit_label)
+ax2.set_title("RMS Envelope + Rep Peaks + Fatigue Trend")
+ax2.set_ylabel("RMS")
+ax2.legend(fontsize=8, loc="upper right")
+ax2.grid(True, alpha=0.3)
+chart_rms = fig_to_b64(fig2)
+
+# row 3 — per-rep variance
+fig3 = plt.figure(figsize=(14, 4))
+ax3  = fig3.add_subplot(1, 1, 1)
+if len(rep_var) >= 2:
+    ax3.bar(rep_t, rep_var, width=0.8, color="gray", alpha=0.6, label="Per-rep variance")
+    coeffs    = np.polyfit(rep_t, rep_var, 1)
+    fit_line  = np.polyval(coeffs, rep_t)
+    delta_var = fit_line[-1] - fit_line[0]
+    ax3.plot(rep_t, fit_line, "--", color="purple", lw=1.5,
+             label=f"Trend  Δ{delta_var:+.0f}")
+else:
+    ax3.text(0.5, 0.5, "Not enough reps", ha="center", transform=ax3.transAxes)
+ax3.set_title("Per-Rep Signal Variance (instability proxy)")
+ax3.set_xlabel("Time (s)")
+ax3.set_ylabel("Variance")
+ax3.legend(fontsize=8, loc="upper left")
+ax3.grid(True, alpha=0.3)
+chart_variance = fig_to_b64(fig3)
+
+# --- push all three to backend ---
+push_analysis(
+    session_id=session["id"],
+    results={
+        "chart_emg_b64":      chart_emg,
+        "chart_rms_b64":      chart_rms,
+        "chart_variance_b64": chart_variance
+    },
+    headers=headers
+)
 
 # ---- Backend Calls ----
 
