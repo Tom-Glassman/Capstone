@@ -1,12 +1,6 @@
 import {View, Text, StyleSheet} from 'react-native'
 import React from 'react'
 
-const slides = [{
-    id: '0',
-    image: require('../../../assets/images/RepSense_Logo.png'),
-
-}]
-
 const UserGuideModal = () => {
     return (
         <View

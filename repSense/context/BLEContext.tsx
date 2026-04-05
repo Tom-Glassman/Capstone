@@ -5,9 +5,13 @@ import { BleManager, Device } from 'react-native-ble-plx';
 import { Buffer } from 'buffer';
 
 const SERVICE_UUID        = "8699a061-6d1e-4dc8-aca8-abd550ae0863";
-const DATA_UUID           = "4f86a907-7045-49e0-829d-c32a1cd7d3f0"; // notify — 62-byte packets
+const DATA_UUID           = "4f86a907-7045-49e0-829d-c32a1cd7d3f0"; // notify — data packets
 const CHARACTERISTIC_UUID = "0d0d5f0d-33db-44c3-8f69-cd67e62f05ed"; // write  — commands
 // BLE Name: Main Unit
+
+// ── Packet type identifiers ───────────────────────────────────────────────────
+const MAIN_PACKET_TYPE_DATA     = 0x01;
+const MAIN_PACKET_TYPE_METADATA = 0x02;
 
 // ── Command byte builder ──────────────────────────────────────────────────────
 // Format: [unused(7)] [device(4:6)] [command(0:3)]
@@ -59,28 +63,30 @@ export function statusLabel(code: number): string {
 
 // ── Data types ────────────────────────────────────────────────────────────────
 
-// Cap data — 14 bytes per cap
-// [time(4)] [capId(1)] [barTilt(2)] [vertAcc(2)] [horizAcc(2)] [latAcc(2)] [status(1)]
+// CapDataPacket — 16 bytes
+// [packet_type(1)] [time(4)] [cap_id(1)] [bar_tilt(2)] [vert_accel(2)]
+// [horiz_accel(2)] [lateral_accel(2)] [phase(1)] [status(1)]
 export type CapData = {
     time:          number; // ms since exercise start
-    capId:         number; // cap identifier (0 or 1)
+    capId:         number;
     barTilt:       number; // radians (int16 / 1000)
     verticalAcc:   number; // m/s² (int16 / 100)
     horizontalAcc: number; // m/s²
     lateralAcc:    number; // m/s²
+    phase:         number; // 0=rest, 1=concentric, 2=eccentric
     status:        number;
 };
 
-// Body data — 29 bytes
-// [time(4)] [emg×6(24)] [status(1)]
+// BodyDataPacket — 29 bytes
+// [time(4)] [emg_data×6(24)] [status(1)]
 export type BodyData = {
     time:       number;   // ms since exercise start
-    emgSamples: number[]; // 6 × uint32 raw ADC readings
+    emgSamples: number[]; // 6 × int32 raw ADC readings
     status:     number;
 };
 
-// Full WPU packet — 62 bytes
-// [time(4)] [cap1(14)] [cap2(14)] [body(29)] [status(1)]
+// MainUnitPacket — 67 bytes (MainPacketType = 0x01)
+// [time(4)] [MainPacketType(1)] [cap1(16)] [cap2(16)] [body(29)] [status(1)]
 export type WPUPacket = {
     time:   number;
     cap1:   CapData;
@@ -89,8 +95,22 @@ export type WPUPacket = {
     status: number;
 };
 
+// RepMetadata_MainPacket — 26 bytes (MainPacketType = 0x02)
+// [time(4)] [MainPacketType(1)] [rep_meta(20)] [status(1)]
+export type RepMetaPacket = {
+    time:         number;
+    capId:        number;
+    repCount:     number;
+    tickRepStart: number;
+    tickPause:    number;
+    tickAscent:   number;
+    tickRepEnd:   number;
+    status:       number;
+};
+
 export type RecordedSession = {
-    packets: WPUPacket[];
+    packets:     WPUPacket[];
+    repMetadata: RepMetaPacket[];
 };
 
 // ── Context type ──────────────────────────────────────────────────────────────
@@ -103,6 +123,7 @@ type BLEContextType = {
     connectWPU(device: Device): Promise<void>;
     disconnectWPU(): Promise<void>;
     latestPacket: WPUPacket | null;
+    latestRepMeta: RepMetaPacket | null;
     systemStatus: number;
     isRecording: boolean;
     startRecording(): Promise<void>;
@@ -114,43 +135,79 @@ const BLEContext = createContext<BLEContextType | null>(null);
 export function BLEProvider({ children }: { children: ReactNode }) {
     const bleManager = useMemo(() => new BleManager(), []);
 
-    const [allDevices, setAllDevices]     = useState<Device[]>([]);
-    const [connectedWPU, setConnectedWPU] = useState<Device | null>(null);
-    const [latestPacket, setLatestPacket] = useState<WPUPacket | null>(null);
-    const [systemStatus, setSystemStatus] = useState<number>(WPU_STATUS.OK);
-    const [isRecording, setIsRecording]   = useState(false);
+    const [allDevices, setAllDevices]       = useState<Device[]>([]);
+    const [connectedWPU, setConnectedWPU]   = useState<Device | null>(null);
+    const [latestPacket, setLatestPacket]   = useState<WPUPacket | null>(null);
+    const [latestRepMeta, setLatestRepMeta] = useState<RepMetaPacket | null>(null);
+    const [systemStatus, setSystemStatus]   = useState<number>(WPU_STATUS.OK);
+    const [isRecording, setIsRecording]     = useState(false);
 
-    const isRecordingRef  = useRef(false);
-    const packetBuffer    = useRef<WPUPacket[]>([]);
-    const connectedWPURef = useRef<Device | null>(null);
+    const isRecordingRef    = useRef(false);
+    const packetBuffer      = useRef<WPUPacket[]>([]);
+    const repMetaBuffer     = useRef<RepMetaPacket[]>([]);
+    const connectedWPURef   = useRef<Device | null>(null);
 
     // ── Packet parsers ────────────────────────────────────────────────────────
 
+    // CapDataPacket starts with packet_type byte, then time, cap_id, accel fields, phase, status
     const parseCapData = (raw: Buffer, offset: number): CapData => ({
-        time:          raw.readUInt32LE(offset),
-        capId:         raw.readUInt8(offset + 4),
-        barTilt:       raw.readInt16LE(offset + 5)  / 1000,
-        verticalAcc:   raw.readInt16LE(offset + 7)  / 100,
-        horizontalAcc: raw.readInt16LE(offset + 9)  / 100,
-        lateralAcc:    raw.readInt16LE(offset + 11) / 100,
-        status:        raw.readUInt8(offset + 13),
+        // offset+0: packet_type — skip
+        time:          raw.readUInt32LE(offset + 1),
+        capId:         raw.readUInt8(offset + 5),
+        barTilt:       raw.readInt16LE(offset + 6)  / 1000,
+        verticalAcc:   raw.readInt16LE(offset + 8)  / 100,
+        horizontalAcc: raw.readInt16LE(offset + 10) / 100,
+        lateralAcc:    raw.readInt16LE(offset + 12) / 100,
+        phase:         raw.readUInt8(offset + 14),
+        status:        raw.readUInt8(offset + 15),
     });
 
     const parseBodyData = (raw: Buffer, offset: number): BodyData => {
         const time = raw.readUInt32LE(offset);
         const emgSamples: number[] = [];
-        for (let i = offset + 4; i < offset + 28; i += 4) {
-            emgSamples.push(raw.readUInt32LE(i));
+        for (let i = 0; i < 6; i++) {
+            emgSamples.push(raw.readInt32LE(offset + 4 + i * 4));
         }
         return { time, emgSamples, status: raw.readUInt8(offset + 28) };
     };
 
+    // MainUnitPacket layout:
+    // [0]  time (4)
+    // [4]  MainPacketType (1)
+    // [5]  cap1_data (16)
+    // [21] cap2_data (16)
+    // [37] body_data (29)
+    // [66] status (1)
     const parseWPUPacket = (raw: Buffer): WPUPacket => ({
         time:   raw.readUInt32LE(0),
-        cap1:   parseCapData(raw, 4),
-        cap2:   parseCapData(raw, 18),
-        body:   parseBodyData(raw, 32),
-        status: raw.readUInt8(61),
+        cap1:   parseCapData(raw, 5),
+        cap2:   parseCapData(raw, 21),
+        body:   parseBodyData(raw, 37),
+        status: raw.readUInt8(66),
+    });
+
+    // RepMetadata_MainPacket layout:
+    // [0]  time (4)
+    // [4]  MainPacketType (1)
+    // [5]  rep_meta_data (20) — Cap_RepMetadataPacket
+    //        [+0] packet_type (1) — skip
+    //        [+1] cap_id (1)
+    //        [+2] rep_count (2)
+    //        [+4] tick_rep_start (4)
+    //        [+8] tick_pause (4)
+    //        [+12] tick_ascent (4)
+    //        [+16] tick_rep_end (4)
+    // [25] status (1)
+    const parseRepMetaPacket = (raw: Buffer): RepMetaPacket => ({
+        time:         raw.readUInt32LE(0),
+        // offset 5+0: packet_type — skip
+        capId:        raw.readUInt8(5 + 1),
+        repCount:     raw.readUInt16LE(5 + 2),
+        tickRepStart: raw.readUInt32LE(5 + 4),
+        tickPause:    raw.readUInt32LE(5 + 8),
+        tickAscent:   raw.readUInt32LE(5 + 12),
+        tickRepEnd:   raw.readUInt32LE(5 + 16),
+        status:       raw.readUInt8(25),
     });
 
     // ── Scanning ──────────────────────────────────────────────────────────────
@@ -205,8 +262,9 @@ export function BLEProvider({ children }: { children: ReactNode }) {
     // ── Recording ─────────────────────────────────────────────────────────────
 
     const startRecording = async () => {
-        packetBuffer.current   = [];
-        isRecordingRef.current = true;
+        packetBuffer.current    = [];
+        repMetaBuffer.current   = [];
+        isRecordingRef.current  = true;
         setIsRecording(true);
         await sendCommand(CMD_RUN);
     };
@@ -215,7 +273,10 @@ export function BLEProvider({ children }: { children: ReactNode }) {
         isRecordingRef.current = false;
         setIsRecording(false);
         sendCommand(CMD_STOP);
-        return { packets: packetBuffer.current };
+        return {
+            packets:     packetBuffer.current,
+            repMetadata: repMetaBuffer.current,
+        };
     };
 
     // ── Streaming ─────────────────────────────────────────────────────────────
@@ -229,11 +290,21 @@ export function BLEProvider({ children }: { children: ReactNode }) {
                     console.log(`Stream error [${device.name}]:`, error.message);
                     return;
                 }
-                if (characteristic?.value) {
-                    const raw = Buffer.from(characteristic.value, 'base64');
-                    console.log(`[BLE] Packet received — ${raw.length} bytes:`, raw.toString('hex'));
-                    if (raw.length < 62) {
-                        console.warn(`[BLE] Short packet (${raw.length}/62 bytes) — firmware may have devices commented out`);
+                if (!characteristic?.value) return;
+
+                const raw = Buffer.from(characteristic.value, 'base64');
+                // console.log(`[BLE] Packet received — ${raw.length} bytes:`, raw.toString('hex'));
+
+                if (raw.length < 5) {
+                    console.warn(`[BLE] Packet too short to read type (${raw.length} bytes)`);
+                    return;
+                }
+
+                const mainPacketType = raw.readUInt8(4);
+
+                if (mainPacketType === MAIN_PACKET_TYPE_DATA) {
+                    if (raw.length < 67) {
+                        console.warn(`[BLE] Short data packet (${raw.length}/67 bytes)`);
                         return;
                     }
                     const packet = parseWPUPacket(raw);
@@ -242,6 +313,20 @@ export function BLEProvider({ children }: { children: ReactNode }) {
                     if (isRecordingRef.current) {
                         packetBuffer.current.push(packet);
                     }
+
+                } else if (mainPacketType === MAIN_PACKET_TYPE_METADATA) {
+                    if (raw.length < 26) {
+                        console.warn(`[BLE] Short metadata packet (${raw.length}/26 bytes)`);
+                        return;
+                    }
+                    const meta = parseRepMetaPacket(raw);
+                    setLatestRepMeta(meta);
+                    if (isRecordingRef.current) {
+                        repMetaBuffer.current.push(meta);
+                    }
+
+                } else {
+                    console.warn(`[BLE] Unknown MainPacketType: 0x${mainPacketType.toString(16)}`);
                 }
             }
         );
@@ -260,10 +345,12 @@ export function BLEProvider({ children }: { children: ReactNode }) {
             connectedWPURef.current = null;
             setConnectedWPU(null);
             setLatestPacket(null);
+            setLatestRepMeta(null);
             setSystemStatus(WPU_STATUS.OK);
             setIsRecording(false);
             isRecordingRef.current = false;
-            packetBuffer.current = [];
+            packetBuffer.current   = [];
+            repMetaBuffer.current  = [];
         }
     };
 
@@ -291,6 +378,7 @@ export function BLEProvider({ children }: { children: ReactNode }) {
             connectWPU,
             disconnectWPU,
             latestPacket,
+            latestRepMeta,
             systemStatus,
             isRecording,
             startRecording,

@@ -3,6 +3,7 @@ import React, { useState, useRef, useEffect } from 'react'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import ReAnimated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated'
 import { useBLEContext } from '@/context/BLEContext'
+import { uploadSession } from '@/services/api'
 import { MaterialCommunityIcons, FontAwesome } from '@expo/vector-icons'
 import { CartesianChart, Line } from 'victory-native'
 
@@ -227,6 +228,7 @@ const Index = () => {
         connectedWPU,
         systemStatus,
         latestPacket,
+        latestRepMeta,
         isRecording,
         startRecording,
         stopRecording,
@@ -236,6 +238,17 @@ const Index = () => {
     const [showWPU, setShowWPU]           = useState(false);
     const [showBSULeft, setShowBSULeft]   = useState(false);
     const [showBSURight, setShowBSURight] = useState(false);
+
+    const [repCount, setRepCount] = useState(0);
+
+    useEffect(() => {
+        if (latestRepMeta) {
+            console.log('[RepMeta]', JSON.stringify(latestRepMeta));
+        }
+        if (latestRepMeta && isRecording) {
+            setRepCount(latestRepMeta.repCount);
+        }
+    }, [latestRepMeta]);
 
     // Rolling chart data
     const [emgData, setEmgData]           = useState<EMGPoint[]>([]);
@@ -284,12 +297,56 @@ const Index = () => {
     const handleRecord = async () => {
         if (isRecording) {
             const session = stopRecording();
-            console.log(`Recording stopped — ${session.packets.length} packets`);
+            console.log(`Recording stopped — ${session.packets.length} packets, ${session.repMetadata.length} rep metadata packets`);
+
+            // ── Uncomment the block below to upload the session to the backend ──────
+            //
+            // Build EMG signals: 6 named channels, each an array of all samples
+            const emgSignals: Record<string, number[]> = {
+                ch1: session.packets.map(p => p.body.emgSamples[0]),
+                ch2: session.packets.map(p => p.body.emgSamples[1]),
+                ch3: session.packets.map(p => p.body.emgSamples[2]),
+                ch4: session.packets.map(p => p.body.emgSamples[3]),
+                ch5: session.packets.map(p => p.body.emgSamples[4]),
+                ch6: session.packets.map(p => p.body.emgSamples[5]),
+            };
+
+            // Build barbell motion: per-cap arrays of each field + rep metadata
+            const barbellMotion = {
+                exercise: activeEx,
+                cap1: {
+                    time:          session.packets.map(p => p.cap1.time),
+                    verticalAcc:   session.packets.map(p => p.cap1.verticalAcc),
+                    horizontalAcc: session.packets.map(p => p.cap1.horizontalAcc),
+                    lateralAcc:    session.packets.map(p => p.cap1.lateralAcc),
+                    barTilt:       session.packets.map(p => p.cap1.barTilt),
+                    phase:         session.packets.map(p => p.cap1.phase),
+                },
+                cap2: {
+                    time:          session.packets.map(p => p.cap2.time),
+                    verticalAcc:   session.packets.map(p => p.cap2.verticalAcc),
+                    horizontalAcc: session.packets.map(p => p.cap2.horizontalAcc),
+                    lateralAcc:    session.packets.map(p => p.cap2.lateralAcc),
+                    barTilt:       session.packets.map(p => p.cap2.barTilt),
+                    phase:         session.packets.map(p => p.cap2.phase),
+                },
+                repMetadata: session.repMetadata,
+            };
+
+            try {
+                await uploadSession(emgSignals, barbellMotion);
+                console.log('[Session] Uploaded successfully');
+            } catch (e: any) {
+                console.log('[Session] Upload failed:', e?.message ?? e);
+            }
+            // ─────────────────────────────────────────────────────────────────────
+
         } else {
-            // Clear charts for a fresh recording
+            // Clear charts and rep counter for a fresh recording
             setEmgData([]);
             setLeftCapData([]);
             setRightCapData([]);
+            setRepCount(0);
             emgIndexRef.current = 0;
             capIndexRef.current = 0;
             await startRecording();
@@ -330,6 +387,13 @@ const Index = () => {
             {/* ── Body ── */}
             <View style={styles.body}>
                 <BluetoothIndicator allConnected={allConnected} />
+
+                {isRecording && (
+                    <View style={styles.repRow}>
+                        <Text style={styles.repLabel}>REPS</Text>
+                        <Text style={styles.repCount}>{repCount}</Text>
+                    </View>
+                )}
 
                 <View style={styles.cardsArea}>
                     <DataCard title="WPU — EMG" onPress={() => setShowWPU(true)}>
@@ -426,6 +490,15 @@ const styles = StyleSheet.create({
     nonActivePillText: { fontSize: 14, color: '#5D7C95', fontWeight: '800', fontFamily: 'Avenir' },
     activePillText:    { fontSize: 14, color: '#F8FCFF', fontWeight: '800', fontFamily: 'Avenir' },
     icon:              { height: 30, width: 30 },
+
+    repRow: {
+        flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+        marginHorizontal: '5%', marginBottom: 8,
+        backgroundColor: '#F8FCFF', borderRadius: 16,
+        paddingHorizontal: 18, paddingVertical: 10,
+    },
+    repLabel: { fontFamily: 'Avenir', fontSize: 14, fontWeight: '700', color: '#42566A' },
+    repCount:  { fontFamily: 'Avenir', fontSize: 28, fontWeight: '800', color: '#0A6BCC' },
 
     btRow: {
         flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',

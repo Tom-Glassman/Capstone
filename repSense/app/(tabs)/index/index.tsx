@@ -28,30 +28,61 @@ function exerciseLabel(session: Session): string {
 function SessionDetailModal({ session, onClose }: { session: Session | null; onClose: () => void }) {
     if (!session) return null;
 
-    // EMG — emg_signals is { timestamp: number[], emg: number[] } (or similar)
-    // Only use the signal channel, not the timestamp array
+    // EMG — new format: { ch1: number[], ch2: number[], ... }
+    // Only keep channels that have at least one non-zero sample
     const emgRaw = session.emg_signals as any;
-    let emgSamples: number[] = [];
-    if (Array.isArray(emgRaw)) {
-        emgSamples = emgRaw;
-    } else if (emgRaw && typeof emgRaw === 'object') {
-        const signalKey = Object.keys(emgRaw).find(k => !k.toLowerCase().includes('time'));
-        if (signalKey) emgSamples = Array.isArray(emgRaw[signalKey]) ? emgRaw[signalKey] : [];
-    }
-    const emgData = emgSamples.slice(0, 200).map((emg, i) => ({ i, emg }));
+    type EMGChannel = { label: string; data: { i: number; emg: number }[] };
+    const emgChannels: EMGChannel[] = [];
 
-    // Barbell — keys are "accelerometer" and "gyroscope" as flat number[]
+    if (emgRaw && typeof emgRaw === 'object' && !Array.isArray(emgRaw)) {
+        const channelKeys = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6'];
+        const hasNewFormat = channelKeys.some(k => Array.isArray(emgRaw[k]));
+
+        if (hasNewFormat) {
+            channelKeys.forEach((key, idx) => {
+                const samples: number[] = Array.isArray(emgRaw[key]) ? emgRaw[key] : [];
+                if (samples.some(v => v !== 0)) {
+                    emgChannels.push({
+                        label: `CH ${idx + 1}`,
+                        data: samples.slice(0, 200).map((emg, i) => ({ i, emg })),
+                    });
+                }
+            });
+        } else {
+            // legacy fallback: first key that isn't a timestamp
+            const signalKey = Object.keys(emgRaw).find(k => !k.toLowerCase().includes('time'));
+            if (signalKey) {
+                const samples: number[] = Array.isArray(emgRaw[signalKey]) ? emgRaw[signalKey] : [];
+                if (samples.some(v => v !== 0)) {
+                    emgChannels.push({ label: 'EMG', data: samples.slice(0, 200).map((emg, i) => ({ i, emg })) });
+                }
+            }
+        }
+    } else if (Array.isArray(emgRaw) && emgRaw.some((v: number) => v !== 0)) {
+        emgChannels.push({ label: 'EMG', data: emgRaw.slice(0, 200).map((emg: number, i: number) => ({ i, emg })) });
+    }
+
+    const emgData = emgChannels[0]?.data ?? []; // kept for hasEMG check
+
+    // Barbell — new format: { exercise, cap1: { verticalAcc, barTilt, ... }, cap2: { ... } }
     const bm = (session.barbell_motion ?? {}) as Record<string, unknown>;
-    const accRaw = bm['accelerometer'];
-    const gyrRaw = bm['gyroscope'];
-    const accSamples = Array.isArray(accRaw) ? (accRaw as number[]) : [];
-    const gyrSamples = Array.isArray(gyrRaw) ? (gyrRaw as number[]) : [];
-    const accData = accSamples.slice(0, 200).map((acc, i) => ({ i, acc }));
-    const gyrData = gyrSamples.slice(0, 200).map((gyr, i) => ({ i, gyr }));
+    const cap1 = bm['cap1'] as Record<string, unknown> | undefined;
+
+    // Primary IMU signal: cap1 vertical acceleration (bar up/down movement)
+    const accRaw = Array.isArray(cap1?.['verticalAcc'])
+        ? cap1!['verticalAcc'] as number[]
+        : (Array.isArray(bm['accelerometer']) ? bm['accelerometer'] as number[] : []); // legacy
+    // Secondary: bar tilt
+    const gyrRaw = Array.isArray(cap1?.['barTilt'])
+        ? cap1!['barTilt'] as number[]
+        : (Array.isArray(bm['gyroscope']) ? bm['gyroscope'] as number[] : []); // legacy
+
+    const accData = accRaw.slice(0, 200).map((acc, i) => ({ i, acc }));
+    const gyrData = gyrRaw.slice(0, 200).map((gyr, i) => ({ i, gyr }));
 
     const hasEMG = emgData.length > 0;
     const hasIMU = accData.length > 0 || gyrData.length > 0;
-    const hasScalars = Object.keys(bm).length > 0 && !hasIMU;
+    const hasScalars = Object.keys(bm).length > 0 && !hasIMU && !hasEMG;
 
     return (
         <Modal
@@ -73,25 +104,25 @@ function SessionDetailModal({ session, onClose }: { session: Session | null; onC
                         {hasIMU && <View style={detail.badge}><Text style={detail.badgeText}>BSU</Text></View>}
                     </View>
 
-                    {/* WPU — EMG */}
-                    {emgData.length > 0 && (
-                        <View style={detail.card}>
-                            <Text style={detail.cardLabel}>WPU — MUSCLE ACTIVITY</Text>
+                    {/* WPU — EMG (one card per active channel) */}
+                    {emgChannels.map(ch => (
+                        <View key={ch.label} style={detail.card}>
+                            <Text style={detail.cardLabel}>WPU — MUSCLE ACTIVITY  ·  {ch.label}</Text>
                             <View style={detail.chartWrap}>
-                                <CartesianChart data={emgData} xKey="i" yKeys={["emg"]}>
+                                <CartesianChart data={ch.data} xKey="i" yKeys={["emg"]}>
                                     {({ points }) => (
                                         <Line points={points.emg} color="#0A6BCC" strokeWidth={2} />
                                     )}
                                 </CartesianChart>
                             </View>
-                            <Text style={detail.cardSub}>{emgData.length} samples</Text>
+                            <Text style={detail.cardSub}>{ch.data.length} samples</Text>
                         </View>
-                    )}
+                    ))}
 
                     {/* BSU — Accelerometer */}
                     {accData.length > 0 && (
                         <View style={detail.card}>
-                            <Text style={detail.cardLabel}>BSU — ACCELEROMETER (g)</Text>
+                            <Text style={detail.cardLabel}>BSU — VERTICAL ACCELERATION (m/s²)</Text>
                             <View style={detail.chartWrap}>
                                 <CartesianChart data={accData} xKey="i" yKeys={["acc"]}>
                                     {({ points }) => (
@@ -106,7 +137,7 @@ function SessionDetailModal({ session, onClose }: { session: Session | null; onC
                     {/* BSU — Gyroscope */}
                     {gyrData.length > 0 && (
                         <View style={detail.card}>
-                            <Text style={detail.cardLabel}>BSU — GYROSCOPE (°/s)</Text>
+                            <Text style={detail.cardLabel}>BSU — BAR TILT (rad)</Text>
                             <View style={detail.chartWrap}>
                                 <CartesianChart data={gyrData} xKey="i" yKeys={["gyr"]}>
                                     {({ points }) => (
