@@ -4,6 +4,8 @@ import matplotlib.gridspec as gridspec
 from scipy.signal import find_peaks
 import requests
 import os
+import io
+import base64
 import getpass
 
 BASE_DIR    = os.path.dirname(os.path.abspath(__file__))
@@ -67,65 +69,24 @@ def detect_rep_peaks(envelope, min_dist=int(0.8 * SAMPLE_RATE)):
     return peaks
 
 
-# ---- Analysis ----
+# ---- Analysis + Plot ----
 
-def build_analysis_results(session: dict, channel: str = "emg_ch0") -> dict:
+def analyze_and_push(session: dict, headers: dict,
+                     t_start: float = None, t_end: float = None,
+                     channel: str = "emg_ch0"):
     """
-    Run analysis and return results as a dict to store back in the database.
+    Run analysis, generate plot, encode as base64,
+    and push back to the same session on the backend.
     """
     df      = load_from_session(session)
     barbell = load_barbell(session)
+    label   = f"session-{session.get('id', '?')}"
 
     if df.empty:
-        return {"error": "No EMG data found"}
-
-    sig = df[channel].to_numpy(dtype=float)
-    t   = df["time_s"].to_numpy()
-    env = rms_envelope(sig)
-
-    peaks = detect_rep_peaks(env)
-
-    # per-rep variance
-    REP_HALF_WIN = SAMPLE_RATE
-    rep_var, rep_t = [], []
-    for p in peaks:
-        lo = max(0, p - REP_HALF_WIN)
-        hi = min(len(sig), p + REP_HALF_WIN)
-        rep_var.append(float(np.var(sig[lo:hi])))
-        rep_t.append(float(t[p]))
-
-    # fatigue trend
-    fatigue_slope = None
-    if len(peaks) >= 2:
-        y_fit         = np.array([env[peaks[0]], env[peaks[-1]]])
-        fatigue_slope = float(y_fit[-1] - y_fit[0])
-
-    results = {
-        "channel":          channel,
-        "exercise":         barbell["exercise"],
-        "reps_detected":    int(len(peaks)),
-        "reps_from_hardware": len(barbell["repMetadata"]),
-        "fatigue_slope":    fatigue_slope,
-        "rep_times":        rep_t,
-        "rep_variances":    rep_var,
-        "emg_mean":         float(np.mean(sig)),
-        "emg_max":          float(np.max(np.abs(sig))),
-        "emg_rms_mean":     float(np.mean(env)),
-    }
-
-    return results
-
-
-def analyze(session: dict, t_start: float = None, t_end: float = None,
-            label: str = None, channel: str = "emg_ch0"):
-    """Run analysis and generate plots."""
-    df      = load_from_session(session)
-    barbell = load_barbell(session)
-
-    if df.empty:
-        print(f"No EMG data in session, skipping")
+        print(f"{label}: No EMG data, skipping")
         return
 
+    # trim to time window
     if t_start is not None:
         df = df[df["time_s"] >= t_start]
     if t_end is not None:
@@ -133,7 +94,7 @@ def analyze(session: dict, t_start: float = None, t_end: float = None,
     df = df.reset_index(drop=True)
 
     if df.empty:
-        print(f"No data in time window for {label}, skipping")
+        print(f"{label}: No data in time window, skipping")
         return
 
     sig = df[channel].to_numpy(dtype=float)
@@ -141,12 +102,13 @@ def analyze(session: dict, t_start: float = None, t_end: float = None,
     env = rms_envelope(sig)
 
     peaks = detect_rep_peaks(env)
-    print(f"{label}: {len(peaks)} reps detected by algorithm")
+    print(f"{label}: {len(peaks)} reps detected")
 
     metadata_reps = len(barbell["repMetadata"])
     if metadata_reps > 0:
         print(f"{label}: {metadata_reps} reps recorded by hardware")
 
+    # per-rep variance
     REP_HALF_WIN = SAMPLE_RATE
     rep_var, rep_t = [], []
     for p in peaks:
@@ -157,6 +119,7 @@ def analyze(session: dict, t_start: float = None, t_end: float = None,
     rep_var = np.array(rep_var)
     rep_t   = np.array(rep_t)
 
+    # fatigue trend
     if len(peaks) >= 2:
         x_fit     = np.array([t[peaks[0]], t[peaks[-1]]])
         y_fit     = np.array([env[peaks[0]], env[peaks[-1]]])
@@ -165,22 +128,24 @@ def analyze(session: dict, t_start: float = None, t_end: float = None,
     else:
         x_fit, y_fit, fit_label = None, None, "Not enough reps for fit"
 
+    # --- build plot ---
     fig        = plt.figure(figsize=(14, 10))
-    title      = label or f"session-{session.get('id', '?')}"
     time_range = f"{t_start}s – {t_end}s" if t_start is not None else "full session"
     exercise   = barbell["exercise"]
     fig.suptitle(
-        f"{title}  |  {exercise}  |  {time_range}  |  {channel}",
+        f"{label}  |  {exercise}  |  {time_range}  |  {channel}",
         fontsize=13, fontweight="bold"
     )
     gs = gridspec.GridSpec(3, 1, hspace=0.45)
 
+    # row 1 — raw EMG signal
     ax1 = fig.add_subplot(gs[0])
     ax1.plot(t, sig, lw=0.4, color="tomato", alpha=0.8)
     ax1.set_title(f"EMG Signal ({channel})")
     ax1.set_ylabel("Amplitude (int32)")
     ax1.grid(True, alpha=0.3)
 
+    # row 2 — RMS envelope + rep peaks + fatigue trend
     ax2 = fig.add_subplot(gs[1], sharex=ax1)
     ax2.plot(t, env, lw=1, color="steelblue", label="RMS envelope")
     if len(peaks):
@@ -193,6 +158,7 @@ def analyze(session: dict, t_start: float = None, t_end: float = None,
     ax2.legend(fontsize=8, loc="upper right")
     ax2.grid(True, alpha=0.3)
 
+    # row 3 — per-rep variance
     ax3 = fig.add_subplot(gs[2])
     if len(rep_var) >= 2:
         ax3.bar(rep_t, rep_var, width=0.8, color="gray", alpha=0.6, label="Per-rep variance")
@@ -209,10 +175,19 @@ def analyze(session: dict, t_start: float = None, t_end: float = None,
     ax3.legend(fontsize=8, loc="upper left")
     ax3.grid(True, alpha=0.3)
 
-    out_name = f"{title}_{channel}_analysis.png"
-    plt.savefig(os.path.join(OUTPUT_DIR, out_name), dpi=150)
-    plt.show()
-    print(f"Saved: {out_name}\n")
+    # --- encode plot as base64 ---
+    buf = io.BytesIO()
+    plt.savefig(buf, format="png", dpi=150)
+    plt.close(fig)
+    buf.seek(0)
+    chart_b64 = base64.b64encode(buf.read()).decode("utf-8")
+
+    # --- push to backend ---
+    push_analysis(
+        session_id=session["id"],
+        results={"chart_png_b64": chart_b64},
+        headers=headers
+    )
 
 
 # ---- Backend Calls ----
@@ -267,11 +242,8 @@ if __name__ == "__main__":
         print("No sessions found")
     else:
         for s in sessions:
-            label   = f"session-{s['id']}"
-            results = build_analysis_results(s, channel="emg_ch0")
-
-            # push results back to the database
-            push_analysis(s["id"], results, headers)
-
-            # generate plots
-            analyze(session=s, label=label, channel="emg_ch0")
+            analyze_and_push(
+                session=s,
+                headers=headers,
+                channel="emg_ch0"
+            )
