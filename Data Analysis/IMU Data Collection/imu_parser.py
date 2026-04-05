@@ -8,7 +8,7 @@ if len(sys.argv) > 1:
     filepath = sys.argv[1]
 else:
     # files = glob.glob("raw_imu_csvs/*.csv")
-    files = glob.glob("C:/Capstone/C3_RepSense/Data Analysis/IMU Data Collection/raw_imu_csvs/2026-04-05_00-09-00.csv")
+    files = glob.glob(r"C:\Users\alexa\Documents\GitHub\C3_RepSense\Data Analysis\IMU Data Collection\raw_imu_csvs\2026-04-05_00-15-07.csv")
     if not files:
         print("No CSVs found in raw_imu_csvs/")
         sys.exit(1)
