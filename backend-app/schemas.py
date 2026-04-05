@@ -16,7 +16,8 @@ class SessionOut(BaseModel):
     timestamp: datetime
     barbell_motion: Optional[dict] = None
     emg_signals: Optional[dict] = None
-
+    analysis_results: Optional[dict] = None
+    
 
 class SessionAnalysis(BaseModel):
     session_id: int
@@ -24,6 +25,10 @@ class SessionAnalysis(BaseModel):
     barbell_metrics: Optional[dict] = None
     emg_metrics: Optional[dict] = None
 
+class SessionUpdate(BaseModel):
+    barbell_motion: Optional[dict] = None
+    emg_signals: Optional[dict] = None
+    analysis_results: Optional[dict] = None
 
 # User Schemas
 

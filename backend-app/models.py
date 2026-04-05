@@ -42,5 +42,6 @@ class SessionData(Base):
     timestamp = Column(DateTime, default=datetime.datetime.utcnow)
     barbell_motion = Column(JSON)
     emg_signals = Column(JSON)
+    analysis_results = Column(JSON, nullable=True)
 
     user = relationship("User", back_populates="sessions")

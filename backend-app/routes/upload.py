@@ -111,6 +111,24 @@ def analyze_session(
         emg_metrics=emg_metrics if emg_metrics else None
     )
 
+@router.patch("/sessions/{session_id}", response_model=schemas.SessionOut)
+def update_session(
+    session_id: int,
+    updates: schemas.SessionUpdate,
+    db: Session = Depends(database.get_db),
+    current_user: models.User = Depends(auth.get_current_user)
+):
+    session = db.query(models.SessionData).filter(
+        models.SessionData.id == session_id,
+        models.SessionData.user_id == current_user.id
+    ).first()
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found")
+    for field, value in updates.model_dump(exclude_unset=True).items():
+        setattr(session, field, value)
+    db.commit()
+    db.refresh(session)
+    return session
 
 @router.delete("/sessions/{session_id}", status_code=204)
 def delete_session(
