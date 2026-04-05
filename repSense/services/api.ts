@@ -31,6 +31,13 @@ export interface Session {
     timestamp: string;
     barbell_motion?: Record<string, unknown>;
     emg_signals?: Record<string, number[]>;
+    analysis_results?: SessionAnalysis;
+}
+
+export interface SessionAnalysis {
+    chart_emg_b64: string;
+    chart_rms_b64: string;
+    chart_variance_b64: string;
 }
 
 export interface AuthToken {
@@ -106,7 +113,7 @@ export async function updateProfile(updates: Partial<{
         headers: { "Content-Type": "application/json", ...await authHeader() },
         body: JSON.stringify(updates)
     });
-    if (!res.ok) throw new Error("Failed to update profile");
+    if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);
     return res.json();
 }
 

@@ -1,8 +1,9 @@
-import { View, Text, StyleSheet, ScrollView, Image, LayoutRectangle, Pressable, Modal } from 'react-native'
-import React, { useRef, useState } from 'react'
+import { View, Text, StyleSheet, ScrollView, Image, LayoutRectangle, Pressable, Modal, ActivityIndicator } from 'react-native'
+import React, { useRef, useState, useEffect, useCallback } from 'react'
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useNavigation } from "@react-navigation/native";
 import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
+import { useFocusEffect } from '@react-navigation/native';
+import { getSessions, getSession, Session, SessionAnalysis } from '@/services/api';
 
 // ── Coaching content (placeholder) ───────────────────────────────────────────
 
@@ -204,11 +205,15 @@ function FocusAreaModal({
     exerciseId,
     focusArea,
     exerciseName,
+    latestSessionId,
+    sessionDate,
     onClose,
 }: {
     exerciseId: ExID | null;
     focusArea: FocusArea | null;
     exerciseName: string;
+    latestSessionId: number | null;
+    sessionDate: string | null;
     onClose: () => void;
 }) {
     const content = exerciseId && focusArea ? COACHING[exerciseId]?.[focusArea] : null;
@@ -225,12 +230,10 @@ function FocusAreaModal({
                 <ScrollView contentContainerStyle={modal.scroll} showsVerticalScrollIndicator={false}>
                     <View style={modal.handle} />
 
-                    {/* Header */}
                     <Text style={modal.overline}>{exerciseName.toUpperCase()}</Text>
                     <Text style={modal.title}>{focusArea}</Text>
                     {content && <Text style={modal.summary}>{content.summary}</Text>}
 
-                    {/* Tips */}
                     {content?.tips.map((tip, i) => (
                         <View key={i} style={modal.tipCard}>
                             <View style={modal.tipIndex}>
@@ -243,9 +246,15 @@ function FocusAreaModal({
                         </View>
                     ))}
 
-                    <Text style={modal.placeholder}>
-                        Personalised coaching based on your session data will appear here once analysis is available.
-                    </Text>
+                    {exerciseId === 'bench' && (
+                        <View style={{ width: '100%' }}>
+                            <EMGAnalysisSection
+                                exerciseId={exerciseId}
+                                latestSessionId={latestSessionId}
+                                sessionDate={sessionDate}
+                            />
+                        </View>
+                    )}
 
                     <Pressable style={modal.closeBtn} onPress={onClose}>
                         <Text style={modal.closeBtnText}>Got it</Text>
@@ -256,15 +265,108 @@ function FocusAreaModal({
     );
 }
 
+// ── EMG Analysis Section ──────────────────────────────────────────────────────
+
+function EMGAnalysisSection({ exerciseId, latestSessionId, sessionDate }: {
+    exerciseId: ExID;
+    latestSessionId: number | null;
+    sessionDate: string | null;
+}) {
+    const [analysis, setAnalysis] = useState<SessionAnalysis | null>(null);
+    const [loading, setLoading]   = useState(false);
+
+    useEffect(() => {
+        if (!latestSessionId) { setAnalysis(null); return; }
+        setLoading(true);
+        getSession(latestSessionId)
+            .then(s => setAnalysis(s.analysis_results ?? null))
+            .catch(() => setAnalysis(null))
+            .finally(() => setLoading(false));
+    }, [latestSessionId]);
+
+    if (!latestSessionId) return (
+        <View style={analysis_styles.emptyCard}>
+            <Text style={analysis_styles.emptyText}>
+                No sessions recorded for this exercise yet.{'\n'}Record a lift to see your EMG analysis here.
+            </Text>
+        </View>
+    );
+
+    const dateLabel = sessionDate
+        ? new Date(sessionDate).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+        : '';
+
+    return (
+        <View style={analysis_styles.section}>
+            <Text style={analysis_styles.sectionTitle}>EMG ANALYSIS</Text>
+            {dateLabel ? <Text style={analysis_styles.sectionDate}>Most recent session  ·  {dateLabel}</Text> : null}
+
+            {loading && (
+                <ActivityIndicator size="small" color="#8AA6B5" style={{ marginVertical: 20 }} />
+            )}
+
+            {!loading && !analysis && (
+                <View style={analysis_styles.emptyCard}>
+                    <Text style={analysis_styles.emptyText}>Analysis not yet available for this session.</Text>
+                </View>
+            )}
+
+            {!loading && analysis?.chart_emg_b64 && (
+                <View style={analysis_styles.chartCard}>
+                    <Text style={analysis_styles.chartTitle}>Raw EMG Signal</Text>
+                    <Text style={analysis_styles.chartDesc}>
+                        Raw int32 amplitude values over time. Shows the raw muscle activation signal for the whole session.
+                    </Text>
+                    <Image
+                        source={{ uri: `data:image/png;base64,${analysis.chart_emg_b64}` }}
+                        style={analysis_styles.chart}
+                        resizeMode="contain"
+                    />
+                </View>
+            )}
+
+            {!loading && analysis?.chart_rms_b64 && (
+                <View style={analysis_styles.chartCard}>
+                    <Text style={analysis_styles.chartTitle}>RMS Envelope + Rep Peaks + Fatigue Trend</Text>
+                    <Text style={analysis_styles.chartDesc}>
+                        Blue — smoothed RMS envelope  ·  Orange — rep peaks  ·  Black dashed — fatigue trend (increasing = more activation, decreasing = fatigue)
+                    </Text>
+                    <Image
+                        source={{ uri: `data:image/png;base64,${analysis.chart_rms_b64}` }}
+                        style={analysis_styles.chart}
+                        resizeMode="contain"
+                    />
+                </View>
+            )}
+
+            {!loading && analysis?.chart_variance_b64 && (
+                <View style={analysis_styles.chartCard}>
+                    <Text style={analysis_styles.chartTitle}>Per-Rep Variance</Text>
+                    <Text style={analysis_styles.chartDesc}>
+                        Gray bars — signal variance per rep  ·  Purple dashed — trend line (rising = less consistent movement over time)
+                    </Text>
+                    <Image
+                        source={{ uri: `data:image/png;base64,${analysis.chart_variance_b64}` }}
+                        style={analysis_styles.chart}
+                        resizeMode="contain"
+                    />
+                </View>
+            )}
+        </View>
+    );
+}
+
 // ── Pathway ───────────────────────────────────────────────────────────────────
 
-function Pathway({ id, onSelectFocus }: { id: ExID; onSelectFocus: (area: FocusArea) => void }) {
+function Pathway({ id, onSelectFocus }: {
+    id: ExID;
+    onSelectFocus: (area: FocusArea) => void;
+}) {
     const exercise = EX.find(e => e.id === id);
     if (!exercise) return null;
 
     return (
         <View>
-            {/* Pathway header pill */}
             <View style={{ flexDirection: 'row', justifyContent: 'center' }}>
                 <View style={styles.pathPill}>
                     <Text style={styles.subHeading}>PATHWAY</Text>
@@ -274,7 +376,6 @@ function Pathway({ id, onSelectFocus }: { id: ExID; onSelectFocus: (area: FocusA
 
             <View style={styles.pillConnector} />
 
-            {/* Focus area pills */}
             {FOCUS_AREAS.map((area, index) => (
                 <View key={area}>
                     <BounceButton onPress={() => onSelectFocus(area)}>
@@ -294,15 +395,35 @@ function Pathway({ id, onSelectFocus }: { id: ExID; onSelectFocus: (area: FocusA
 // ── Index ─────────────────────────────────────────────────────────────────────
 
 const Index = () => {
-    const [activeTab, setActiveTab] = useState<ExID>("bench");
+    const [activeTab, setActiveTab]   = useState<ExID>("bench");
     const [selectedFocus, setSelectedFocus] = useState<FocusArea | null>(null);
     const buttonLayouts = useRef<Record<string, LayoutRectangle>>({});
 
+    // Most recent session ID + date per exercise
+    const [latestByExercise, setLatestByExercise] = useState<
+        Record<string, { id: number; timestamp: string } | null>
+    >({});
+
+    useFocusEffect(useCallback(() => {
+        getSessions().then(sessions => {
+            const map: Record<string, { id: number; timestamp: string }> = {};
+            for (const s of sessions) {
+                const ex = (s.barbell_motion as any)?.exercise as string | undefined;
+                if (!ex) continue;
+                const existing = map[ex];
+                if (!existing || new Date(s.timestamp) > new Date(existing.timestamp)) {
+                    map[ex] = { id: s.id, timestamp: s.timestamp };
+                }
+            }
+            setLatestByExercise(map);
+        }).catch(() => {});
+    }, []));
+
     const activeExercise = EX.find(e => e.id === activeTab);
+    const latestForTab   = latestByExercise[activeTab] ?? null;
 
     return (
         <View style={styles.container}>
-            {/* Header */}
             <View style={styles.header}>
                 <SafeAreaView style={{ padding: 0 }}>
                     <Text style={styles.headerTitle}>Coaching</Text>
@@ -332,20 +453,23 @@ const Index = () => {
                 </SafeAreaView>
             </View>
 
-            {/* Pathway */}
             <ScrollView
                 className="flex-1"
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={{ minHeight: "100%", paddingBottom: 30 }}
             >
-                <Pathway id={activeTab} onSelectFocus={setSelectedFocus} />
+                <Pathway
+                    id={activeTab}
+                    onSelectFocus={setSelectedFocus}
+                />
             </ScrollView>
 
-            {/* Focus Area Modal */}
             <FocusAreaModal
                 exerciseId={selectedFocus ? activeTab : null}
                 focusArea={selectedFocus}
                 exerciseName={activeExercise?.name ?? ''}
+                latestSessionId={latestForTab?.id ?? null}
+                sessionDate={latestForTab?.timestamp ?? null}
                 onClose={() => setSelectedFocus(null)}
             />
         </View>
@@ -374,24 +498,15 @@ const styles = StyleSheet.create({
     nonActivePillText: { fontSize: 14, color: '#5D7C95', fontWeight: '800', fontFamily: 'Avenir' },
     activePillText:    { fontSize: 14, color: '#F8FCFF', fontWeight: '800', fontFamily: 'Avenir' },
     icon: { height: 30, width: 30 },
-
     pathPill: {
         marginTop: 15, alignSelf: 'center', width: '90%',
         paddingHorizontal: 15, height: 80, backgroundColor: '#F8FCFF',
         borderRadius: 40, justifyContent: 'center', paddingLeft: 25,
     },
-    subHeading: {
-        fontFamily: 'Avenir', fontWeight: 'bold', color: '#8AA6B5', fontSize: 12,
-    },
-    pathHeading: {
-        fontFamily: 'Avenir', fontWeight: 'bold', color: '#121F38', fontSize: 15,
-    },
-    pillHint: {
-        fontFamily: 'Avenir', fontSize: 12, color: '#8AA6B5', marginTop: 6,
-    },
-    pillConnector: {
-        alignSelf: 'center', height: 20, width: 10, backgroundColor: '#F8FCFF',
-    },
+    subHeading: { fontFamily: 'Avenir', fontWeight: 'bold', color: '#8AA6B5', fontSize: 12 },
+    pathHeading: { fontFamily: 'Avenir', fontWeight: 'bold', color: '#121F38', fontSize: 15 },
+    pillHint: { fontFamily: 'Avenir', fontSize: 12, color: '#8AA6B5', marginTop: 6 },
+    pillConnector: { alignSelf: 'center', height: 20, width: 10, backgroundColor: '#F8FCFF' },
     skillPill: {
         alignSelf: 'center', width: '90%', minHeight: 110,
         paddingHorizontal: 15, backgroundColor: '#F8FCFF',
@@ -404,48 +519,28 @@ const modal = StyleSheet.create({
     sheet: { flex: 1, backgroundColor: '#DFE9EF' },
     scroll: { alignItems: 'center', paddingTop: 12, paddingBottom: 40 },
     handle: { width: 40, height: 4, borderRadius: 2, backgroundColor: '#CBD5E1', marginBottom: 20 },
-    overline: {
-        fontFamily: 'Avenir', fontSize: 11, fontWeight: '700',
-        color: '#8AA6B5', letterSpacing: 1, marginBottom: 4,
-    },
-    title: {
-        fontSize: 26, fontWeight: 'bold', fontFamily: 'Avenir',
-        color: '#121F38', marginBottom: 10,
-    },
-    summary: {
-        fontFamily: 'Avenir', fontSize: 14, color: '#42566A',
-        textAlign: 'center', lineHeight: 21, marginBottom: 24,
-        width: '85%',
-    },
-    tipCard: {
-        flexDirection: 'row', width: '90%', backgroundColor: '#F8FCFF',
-        borderRadius: 20, padding: 16, marginBottom: 10, gap: 14,
-    },
-    tipIndex: {
-        width: 28, height: 28, borderRadius: 14,
-        backgroundColor: '#DFE9EF', justifyContent: 'center', alignItems: 'center',
-        flexShrink: 0, marginTop: 2,
-    },
-    tipIndexText: {
-        fontFamily: 'Avenir', fontSize: 13, fontWeight: '800', color: '#44586B',
-    },
+    overline: { fontFamily: 'Avenir', fontSize: 11, fontWeight: '700', color: '#8AA6B5', letterSpacing: 1, marginBottom: 4 },
+    title: { fontSize: 26, fontWeight: 'bold', fontFamily: 'Avenir', color: '#121F38', marginBottom: 10 },
+    summary: { fontFamily: 'Avenir', fontSize: 14, color: '#42566A', textAlign: 'center', lineHeight: 21, marginBottom: 24, width: '85%' },
+    tipCard: { flexDirection: 'row', width: '90%', backgroundColor: '#F8FCFF', borderRadius: 20, padding: 16, marginBottom: 10, gap: 14 },
+    tipIndex: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#DFE9EF', justifyContent: 'center', alignItems: 'center', flexShrink: 0, marginTop: 2 },
+    tipIndexText: { fontFamily: 'Avenir', fontSize: 13, fontWeight: '800', color: '#44586B' },
     tipBody: { flex: 1 },
-    tipHeading: {
-        fontFamily: 'Avenir', fontSize: 14, fontWeight: '700',
-        color: '#121F38', marginBottom: 4,
-    },
-    tipText: {
-        fontFamily: 'Avenir', fontSize: 13, color: '#42566A', lineHeight: 19,
-    },
-    placeholder: {
-        fontFamily: 'Avenir', fontSize: 12, color: '#8AA6B5',
-        textAlign: 'center', marginTop: 20, marginBottom: 10,
-        width: '80%', lineHeight: 18, fontStyle: 'italic',
-    },
-    closeBtn: {
-        width: '90%', height: 52, borderRadius: 26,
-        backgroundColor: '#44586B', justifyContent: 'center',
-        alignItems: 'center', marginTop: 16,
-    },
+    tipHeading: { fontFamily: 'Avenir', fontSize: 14, fontWeight: '700', color: '#121F38', marginBottom: 4 },
+    tipText: { fontFamily: 'Avenir', fontSize: 13, color: '#42566A', lineHeight: 19 },
+    placeholder: { fontFamily: 'Avenir', fontSize: 12, color: '#8AA6B5', textAlign: 'center', marginTop: 20, marginBottom: 10, width: '80%', lineHeight: 18, fontStyle: 'italic' },
+    closeBtn: { width: '90%', height: 52, borderRadius: 26, backgroundColor: '#44586B', justifyContent: 'center', alignItems: 'center', marginTop: 16 },
     closeBtnText: { fontFamily: 'Avenir', fontSize: 16, fontWeight: '700', color: '#F8FCFF' },
+});
+
+const analysis_styles = StyleSheet.create({
+    section: { width: '90%', alignSelf: 'center', marginTop: 24, marginBottom: 10 },
+    sectionTitle: { fontFamily: 'Avenir', fontSize: 12, fontWeight: '800', color: '#8AA6B5', letterSpacing: 1, marginBottom: 4 },
+    sectionDate: { fontFamily: 'Avenir', fontSize: 12, color: '#8AA6B5', marginBottom: 14 },
+    chartCard: { backgroundColor: '#F8FCFF', borderRadius: 20, padding: 16, marginBottom: 12 },
+    chartTitle: { fontFamily: 'Avenir', fontSize: 14, fontWeight: '700', color: '#121F38', marginBottom: 4 },
+    chartDesc: { fontFamily: 'Avenir', fontSize: 12, color: '#8AA6B5', lineHeight: 17, marginBottom: 10 },
+    chart: { width: '100%', height: 260 },
+    emptyCard: { backgroundColor: '#F8FCFF', borderRadius: 20, padding: 20, alignItems: 'center' },
+    emptyText: { fontFamily: 'Avenir', fontSize: 13, color: '#8AA6B5', textAlign: 'center', lineHeight: 20 },
 });

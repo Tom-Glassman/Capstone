@@ -45,7 +45,7 @@ const MyInfo = () => {
     const save = (updates: Parameters<typeof updateProfile>[0]) => {
         updateProfile(updates).catch(err => {
             console.log('Failed to save:', err);
-            Alert.alert('Error', 'Failed to save. Please try again.');
+            Alert.alert('Save Failed', String(err?.message ?? err));
         });
     };
 

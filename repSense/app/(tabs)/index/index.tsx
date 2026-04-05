@@ -3,7 +3,7 @@ import React, { useState, useEffect, useCallback } from 'react'
 import { useFocusEffect } from '@react-navigation/native'
 import { MaterialCommunityIcons, FontAwesome } from '@expo/vector-icons'
 import * as ImagePicker from 'expo-image-picker'
-import { getMe, getSessions, updateProfile, Session } from '@/services/api';
+import { getMe, getSessions, getSession, updateProfile, Session, SessionAnalysis } from '@/services/api';
 import { CartesianChart, Line } from 'victory-native';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -27,6 +27,18 @@ function exerciseLabel(session: Session): string {
 // ── Session Detail Modal ──────────────────────────────────────────────────────
 
 function SessionDetailModal({ session, onClose }: { session: Session | null; onClose: () => void }) {
+    const [analysis, setAnalysis] = useState<SessionAnalysis | null>(null);
+    const [analysisLoading, setAnalysisLoading] = useState(false);
+
+    useEffect(() => {
+        if (!session) { setAnalysis(null); return; }
+        setAnalysisLoading(true);
+        getSession(session.id)
+            .then(s => setAnalysis(s.analysis_results ?? null))
+            .catch(() => setAnalysis(null))
+            .finally(() => setAnalysisLoading(false));
+    }, [session?.id]);
+
     if (!session) return null;
 
     // EMG — new format: { ch1: number[], ch2: number[], ... }
@@ -169,6 +181,41 @@ function SessionDetailModal({ session, onClose }: { session: Session | null; onC
                         <Text style={detail.empty}>No sensor data recorded for this session.</Text>
                     )}
 
+                    {/* Backend analysis charts */}
+                    {analysisLoading && (
+                        <ActivityIndicator size="small" color="#8AA6B5" style={{ marginVertical: 16 }} />
+                    )}
+                    {!analysisLoading && analysis?.chart_emg_b64 && (
+                        <View style={detail.card}>
+                            <Text style={detail.cardLabel}>EMG SIGNAL</Text>
+                            <Image
+                                source={{ uri: `data:image/png;base64,${analysis.chart_emg_b64}` }}
+                                style={detail.analysisChart}
+                                resizeMode="contain"
+                            />
+                        </View>
+                    )}
+                    {!analysisLoading && analysis?.chart_rms_b64 && (
+                        <View style={detail.card}>
+                            <Text style={detail.cardLabel}>EMG RMS</Text>
+                            <Image
+                                source={{ uri: `data:image/png;base64,${analysis.chart_rms_b64}` }}
+                                style={detail.analysisChart}
+                                resizeMode="contain"
+                            />
+                        </View>
+                    )}
+                    {!analysisLoading && analysis?.chart_variance_b64 && (
+                        <View style={detail.card}>
+                            <Text style={detail.cardLabel}>EMG VARIANCE</Text>
+                            <Image
+                                source={{ uri: `data:image/png;base64,${analysis.chart_variance_b64}` }}
+                                style={detail.analysisChart}
+                                resizeMode="contain"
+                            />
+                        </View>
+                    )}
+
                     <Pressable style={detail.closeBtn} onPress={onClose}>
                         <Text style={detail.closeBtnText}>Done</Text>
                     </Pressable>
@@ -285,7 +332,7 @@ const Index = () => {
             setShowProfile(false);
         } catch (err) {
             console.log('Save error:', err);
-            Alert.alert('Error', 'Failed to save. Please try again.');
+            Alert.alert('Save Failed', String((err as any)?.message ?? err));
         } finally {
             setSaving(false);
         }
@@ -562,6 +609,7 @@ const detail = StyleSheet.create({
     },
     cardSub: { fontFamily: 'Avenir', fontSize: 11, color: '#8AA6B5', marginTop: 6 },
     chartWrap: { height: 160 },
+    analysisChart: { width: '100%', height: 300 },
     kvRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6, borderBottomWidth: 0.25, borderColor: '#DFE9EF' },
     kvKey: { fontFamily: 'Avenir', fontSize: 13, color: '#42566A' },
     kvVal: { fontFamily: 'Avenir', fontSize: 13, color: '#121F38', fontWeight: '600' },
