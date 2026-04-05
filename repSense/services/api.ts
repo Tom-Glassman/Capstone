@@ -41,7 +41,7 @@ export interface AuthToken {
 // ---- Helpers ----
 
 async function authHeader(): Promise<Record<string, string>> {
-    const token = await AsyncStorage.getItem('token');
+    const token = await AsyncStorage.getItem('auth_token') ?? await AsyncStorage.getItem('token');
     if (!token) throw new Error("Not logged in");
     return { "Authorization": `Bearer ${token}` };
 }

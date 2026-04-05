@@ -18,21 +18,20 @@ const heightToInches = (h: string): number => {
 
 const MyInfo = () => {
 
-    const [showBirthYear, setShowBirthYear] = useState(false)
-    const [showWeight, setShowWeight] = useState(false)
-    const [showHeight, setShowHeight] = useState(false)
-    const [showSex, setShowSex] = useState(false)
+    const [showBirthYear, setShowBirthYear]         = useState(false)
+    const [showWeight, setShowWeight]               = useState(false)
+    const [showHeight, setShowHeight]               = useState(false)
+    const [showSex, setShowSex]                     = useState(false)
     const [showPrefferedName, setShowPrefferedName] = useState(false)
 
-    const [tempVal, setTempVal] = useState("")
+    const [tempVal, setTempVal]   = useState("")
     const [tempName, setTempName] = useState("")
     const [birthYear, setBirthYear] = useState("Enter");
-    const [weight, setWeight] = useState("Enter");
-    const [height, setHeight] = useState("Enter");
-    const [sex, setSex] = useState("Enter");
-    const [name, setName] = useState("Enter");
+    const [weight, setWeight]       = useState("Enter");
+    const [height, setHeight]       = useState("Enter");
+    const [sex, setSex]             = useState("Enter");
+    const [name, setName]           = useState("Enter");
 
-    // Populate fields from saved profile on mount
     useEffect(() => {
         getMe().then(user => {
             if (user.birth_year) setBirthYear(user.birth_year.toString());
@@ -50,14 +49,14 @@ const MyInfo = () => {
         });
     };
 
-    const weightPicker = [];
-    for (let i = 1; i <= 500; i++) {
-        weightPicker.push(i.toString());
-    }
-    const heightPicker = [];
-    for (let i = 1; i < 8; i++) {
-        for (let j = 1; j < 12; j++) {
-            heightPicker.push(i.toString() + 'ft ' + j.toString() + 'in');
+    const weightPicker: string[] = [];
+    for (let i = 1; i <= 500; i++) weightPicker.push(i.toString());
+
+    // Include Xft 0in entries (j starts at 0)
+    const heightPicker: string[] = [];
+    for (let i = 1; i <= 7; i++) {
+        for (let j = 0; j < 12; j++) {
+            heightPicker.push(`${i}ft ${j}in`);
         }
     }
 
@@ -67,7 +66,6 @@ const MyInfo = () => {
                 showsHorizontalScrollIndicator={true}
                 contentContainerStyle={{ minHeight: '100%', paddingBottom: 10 }}
             >
-                {/* Birth Year */}
                 <Pressable
                     style={[styles.buttonContainer, { marginTop: 115 }]}
                     onPress={() => { setTempVal(birthYear !== "Enter" ? birthYear : ""); setShowBirthYear(true); }}
@@ -76,7 +74,6 @@ const MyInfo = () => {
                     <Text style={styles.selection}>{birthYear}</Text>
                 </Pressable>
 
-                {/* Weight */}
                 <Pressable
                     style={styles.buttonContainer}
                     onPress={() => { setTempVal(weight !== "Enter" ? weight : ""); setShowWeight(true); }}
@@ -85,7 +82,6 @@ const MyInfo = () => {
                     <Text style={styles.selection}>{weight}</Text>
                 </Pressable>
 
-                {/* Height */}
                 <Pressable
                     style={styles.buttonContainer}
                     onPress={() => { setTempVal(height !== "Enter" ? height : ""); setShowHeight(true); }}
@@ -94,7 +90,6 @@ const MyInfo = () => {
                     <Text style={styles.selection}>{height}</Text>
                 </Pressable>
 
-                {/* Sex */}
                 <Pressable
                     onPress={() => { setTempVal(sex !== "Enter" ? sex : ""); setShowSex(true); }}
                     style={styles.buttonContainer}
@@ -103,7 +98,6 @@ const MyInfo = () => {
                     <Text style={styles.selection}>{sex}</Text>
                 </Pressable>
 
-                {/* Preferred Name */}
                 <Pressable
                     style={[styles.buttonContainer, { marginTop: 30 }]}
                     onPress={() => { setTempName(name !== "Enter" ? name : ""); setShowPrefferedName(true); }}
@@ -120,12 +114,19 @@ const MyInfo = () => {
                         <View style={styles.pickerHeader}>
                             <Text style={styles.pickerTitle}>Birth year</Text>
                         </View>
-                        <Picker selectedValue={tempVal} onValueChange={(v) => setTempVal(v)} style={{ height: 218 }}>
-                            <Picker.Item label="Select Year" value="" enabled={false} />
-                            {Array.from({ length: 60 }, (_, i) => (new Date().getFullYear() - i).toString()).map(y => (
-                                <Picker.Item key={y} label={y} value={y} />
-                            ))}
-                        </Picker>
+                        <View style={styles.pickerWrapper}>
+                            <Picker
+                                selectedValue={tempVal}
+                                onValueChange={(v) => setTempVal(v)}
+                                style={styles.picker}
+                                itemStyle={styles.pickerItem}
+                            >
+                                <Picker.Item label="Select Year" value="" enabled={false} />
+                                {Array.from({ length: 60 }, (_, i) => (new Date().getFullYear() - i).toString()).map(y => (
+                                    <Picker.Item key={y} label={y} value={y} />
+                                ))}
+                            </Picker>
+                        </View>
                         <View style={styles.pickerFooter}>
                             <Pressable style={[styles.footerBox, { borderRightWidth: 0.2 }]} onPress={() => setShowBirthYear(false)}>
                                 <Text style={[styles.pickerText, { color: '#C00000' }]}>Cancel</Text>
@@ -149,12 +150,19 @@ const MyInfo = () => {
                         <View style={styles.pickerHeader}>
                             <Text style={styles.pickerTitle}>Weight</Text>
                         </View>
-                        <Picker selectedValue={tempVal} onValueChange={(v) => setTempVal(v)} style={{ height: 218 }}>
-                            <Picker.Item label="Select Weight" value="" enabled={false} />
-                            {weightPicker.map((item, index) => (
-                                <Picker.Item key={index} label={item} value={item} />
-                            ))}
-                        </Picker>
+                        <View style={styles.pickerWrapper}>
+                            <Picker
+                                selectedValue={tempVal}
+                                onValueChange={(v) => setTempVal(v)}
+                                style={styles.picker}
+                                itemStyle={styles.pickerItem}
+                            >
+                                <Picker.Item label="Select Weight" value="" enabled={false} />
+                                {weightPicker.map((item, index) => (
+                                    <Picker.Item key={index} label={item} value={item} />
+                                ))}
+                            </Picker>
+                        </View>
                         <View style={styles.pickerFooter}>
                             <Pressable style={[styles.footerBox, { borderRightWidth: 0.2 }]} onPress={() => setShowWeight(false)}>
                                 <Text style={[styles.pickerText, { color: '#C00000' }]}>Cancel</Text>
@@ -178,12 +186,19 @@ const MyInfo = () => {
                         <View style={styles.pickerHeader}>
                             <Text style={styles.pickerTitle}>Height</Text>
                         </View>
-                        <Picker selectedValue={tempVal} onValueChange={(v) => setTempVal(v)} style={{ height: 218 }}>
-                            <Picker.Item label="Select Height" value="" enabled={false} />
-                            {heightPicker.map((item, index) => (
-                                <Picker.Item key={index} label={item} value={item} />
-                            ))}
-                        </Picker>
+                        <View style={styles.pickerWrapper}>
+                            <Picker
+                                selectedValue={tempVal}
+                                onValueChange={(v) => setTempVal(v)}
+                                style={styles.picker}
+                                itemStyle={styles.pickerItem}
+                            >
+                                <Picker.Item label="Select Height" value="" enabled={false} />
+                                {heightPicker.map((item, index) => (
+                                    <Picker.Item key={index} label={item} value={item} />
+                                ))}
+                            </Picker>
+                        </View>
                         <View style={styles.pickerFooter}>
                             <Pressable style={[styles.footerBox, { borderRightWidth: 0.2 }]} onPress={() => setShowHeight(false)}>
                                 <Text style={[styles.pickerText, { color: '#C00000' }]}>Cancel</Text>
@@ -207,12 +222,19 @@ const MyInfo = () => {
                         <View style={styles.pickerHeader}>
                             <Text style={styles.pickerTitle}>Sex</Text>
                         </View>
-                        <Picker selectedValue={tempVal} onValueChange={(v) => setTempVal(v)} style={{ height: 218 }}>
-                            <Picker.Item label="Select Sex" value="" enabled={false} />
-                            <Picker.Item label="Male" value="Male" />
-                            <Picker.Item label="Female" value="Female" />
-                            <Picker.Item label="Prefer not to say" value="Prefer not to say" />
-                        </Picker>
+                        <View style={styles.pickerWrapper}>
+                            <Picker
+                                selectedValue={tempVal}
+                                onValueChange={(v) => setTempVal(v)}
+                                style={styles.picker}
+                                itemStyle={styles.pickerItem}
+                            >
+                                <Picker.Item label="Select Sex" value="" enabled={false} />
+                                <Picker.Item label="Male" value="Male" />
+                                <Picker.Item label="Female" value="Female" />
+                                <Picker.Item label="Prefer not to say" value="Prefer not to say" />
+                            </Picker>
+                        </View>
                         <View style={styles.pickerFooter}>
                             <Pressable style={[styles.footerBox, { borderRightWidth: 0.2 }]} onPress={() => setShowSex(false)}>
                                 <Text style={[styles.pickerText, { color: '#C00000' }]}>Cancel</Text>
@@ -290,8 +312,7 @@ const styles = StyleSheet.create({
         marginRight: 20,
     },
     overlay: {
-        height: '100%',
-        width: '100%',
+        flex: 1,
         justifyContent: 'center',
         backgroundColor: 'rgba(0,0,0,0.2)',
     },
@@ -315,6 +336,22 @@ const styles = StyleSheet.create({
         fontWeight: '800',
         fontFamily: 'Avenir',
         marginLeft: 20,
+    },
+    pickerWrapper: {
+        width: '100%',
+        height: 218,
+        backgroundColor: '#FFFFFF',
+    },
+    picker: {
+        width: '100%',
+        height: 218,
+        backgroundColor: '#FFFFFF',
+    },
+    pickerItem: {
+        fontSize: 16,
+        color: '#121F38',
+        fontFamily: 'Avenir',
+        height: 218,
     },
     pickerFooter: {
         width: '100%',
