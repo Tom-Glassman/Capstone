@@ -17,7 +17,7 @@ class SessionOut(BaseModel):
     barbell_motion: Optional[dict] = None
     emg_signals: Optional[dict] = None
     analysis_results: Optional[dict] = None
-    
+
 
 class SessionAnalysis(BaseModel):
     session_id: int
@@ -83,3 +83,4 @@ class UserOut(BaseModel):
 class Token(BaseModel):
     access_token: str
     token_type: str
+    
