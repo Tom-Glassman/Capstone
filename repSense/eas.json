@@ -22,5 +22,8 @@
         "appleTeamId": "N4JCD49492"
       }
     }
+  },
+  "cli": {
+    "appVersionSource": "local"
   }
 }
