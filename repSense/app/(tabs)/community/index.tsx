@@ -128,7 +128,7 @@ const Index = () => {
                 <Pressable
                     style={styles.inviteFriendPill}
                     onPress={() => Share.share({
-                        message: 'Train smarter with RepSense — track your lifts with EMG and barbell motion sensors. Download the app: https://expo.dev/accounts/tom/projects/repSense',
+                        message: 'Train smarter with RepSense — track your lifts with EMG and barbell motion sensors. Download the app: https://testflight.apple.com/join/jBaNfWGG',
                     })}
                 >
                     <FontAwesome6 name="people-pulling" style={styles.invitePillContent} />

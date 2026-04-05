@@ -120,7 +120,7 @@ const MyInfo = () => {
                         <View style={styles.pickerHeader}>
                             <Text style={styles.pickerTitle}>Birth year</Text>
                         </View>
-                        <Picker selectedValue={tempVal} onValueChange={(v) => setTempVal(v)}>
+                        <Picker selectedValue={tempVal} onValueChange={(v) => setTempVal(v)} style={{ height: 218 }}>
                             <Picker.Item label="Select Year" value="" enabled={false} />
                             {Array.from({ length: 60 }, (_, i) => (new Date().getFullYear() - i).toString()).map(y => (
                                 <Picker.Item key={y} label={y} value={y} />
@@ -149,7 +149,7 @@ const MyInfo = () => {
                         <View style={styles.pickerHeader}>
                             <Text style={styles.pickerTitle}>Weight</Text>
                         </View>
-                        <Picker selectedValue={tempVal} onValueChange={(v) => setTempVal(v)}>
+                        <Picker selectedValue={tempVal} onValueChange={(v) => setTempVal(v)} style={{ height: 218 }}>
                             <Picker.Item label="Select Weight" value="" enabled={false} />
                             {weightPicker.map((item, index) => (
                                 <Picker.Item key={index} label={item} value={item} />
@@ -178,7 +178,7 @@ const MyInfo = () => {
                         <View style={styles.pickerHeader}>
                             <Text style={styles.pickerTitle}>Height</Text>
                         </View>
-                        <Picker selectedValue={tempVal} onValueChange={(v) => setTempVal(v)}>
+                        <Picker selectedValue={tempVal} onValueChange={(v) => setTempVal(v)} style={{ height: 218 }}>
                             <Picker.Item label="Select Height" value="" enabled={false} />
                             {heightPicker.map((item, index) => (
                                 <Picker.Item key={index} label={item} value={item} />
@@ -207,7 +207,7 @@ const MyInfo = () => {
                         <View style={styles.pickerHeader}>
                             <Text style={styles.pickerTitle}>Sex</Text>
                         </View>
-                        <Picker selectedValue={tempVal} onValueChange={(v) => setTempVal(v)}>
+                        <Picker selectedValue={tempVal} onValueChange={(v) => setTempVal(v)} style={{ height: 218 }}>
                             <Picker.Item label="Select Sex" value="" enabled={false} />
                             <Picker.Item label="Male" value="Male" />
                             <Picker.Item label="Female" value="Female" />
@@ -301,9 +301,10 @@ const styles = StyleSheet.create({
         alignSelf: 'center',
         height: 350,
         borderRadius: 25,
+        overflow: 'hidden',
     },
     pickerHeader: {
-        height: '19%',
+        height: 66,
         justifyContent: 'center',
         borderColor: '#8AA6B5',
         borderBottomWidth: 0.2,
@@ -317,7 +318,7 @@ const styles = StyleSheet.create({
     },
     pickerFooter: {
         width: '100%',
-        height: '19%',
+        height: 66,
         borderColor: '#8AA6B5',
         borderTopWidth: 0.2,
         flexDirection: 'row',
