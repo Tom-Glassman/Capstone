@@ -22,7 +22,7 @@ BAUD              = 115200
 
 # Rep timing
 REP_DURATION      = 2.0   # Total seconds for one rep cycle (all 4 phases fit within this window)
-NUM_REPS          = 10     # Number of reps to collect; set to 0 for unlimited
+NUM_REPS          = 50     # Number of reps to collect; set to 0 for unlimited
 COUNTDOWN_SECS    = 3      # Countdown (seconds) shown before the first rep begins
 
 # Tone settings (rep_start beep)

@@ -14,6 +14,9 @@ ACCEL_SENS = 0.000244
 GYRO_SENS  = 0.01750
 G_TO_MS2   = 9.81
 
+# Acceleration y-axis clamp — tighten this to zoom in on the motion signal
+ACCEL_YLIM = (-2.5, 2.5)   # (min, max) in m/s²
+
 
 class Labeller:
 
@@ -29,8 +32,8 @@ class Labeller:
         self.drag_pixel_threshold = 10
 
         # Matplotlib objects
-        self.boundary_lines = {ax: [] for ax in ['acc', 'gyro', 'vel']}
-        self.region_texts   = {ax: [] for ax in ['acc', 'gyro', 'vel']}
+        self.boundary_lines = {ax: [] for ax in ['acc', 'gyro', 'vel', 'pos']}
+        self.region_texts   = {ax: [] for ax in ['acc', 'gyro', 'vel', 'pos']}
 
         self._setup_figure()
         self._load_and_plot()
@@ -38,13 +41,13 @@ class Labeller:
     # ------------------------------------------------------------------ Setup
 
     def _setup_figure(self):
-        self.fig, (self.ax_acc, self.ax_gyro, self.ax_vel) = plt.subplots(
-            3, 1,
+        self.fig, (self.ax_acc, self.ax_gyro, self.ax_vel, self.ax_pos) = plt.subplots(
+            4, 1,
             figsize=(GUI_CONFIG["window_width"] / 100, GUI_CONFIG["window_height"] / 100),
             sharex=True
         )
         self.fig.canvas.manager.set_window_title(GUI_CONFIG["window_title"])
-        self.fig.subplots_adjust(bottom=0.12, hspace=0.35)
+        self.fig.subplots_adjust(bottom=0.10, hspace=0.40)
 
         # Buttons
         ax_prev = self.fig.add_axes([0.10, 0.02, 0.15, 0.04])
@@ -76,6 +79,12 @@ class Labeller:
         vel = integrate.cumulative_trapezoid(accel_linear, t, initial=0)
         drift = np.linspace(vel[0], vel[-1], len(vel))
         return vel - drift
+
+    def _compute_position(self, velocity):
+        t = self.df['Time (s)'].values
+        pos = integrate.cumulative_trapezoid(velocity, t, initial=0)
+        drift = np.linspace(pos[0], pos[-1], len(pos))
+        return pos - drift
 
     def _load_and_plot(self):
         if not self.loader.files:
@@ -109,6 +118,7 @@ class Labeller:
         self.ax_acc.clear()
         self.ax_gyro.clear()
         self.ax_vel.clear()
+        self.ax_pos.clear()
 
         t = self.df['Time (s)']
 
@@ -133,6 +143,7 @@ class Labeller:
         self.ax_acc.plot(t, mag, color='black', linewidth=2, alpha=0.7, label='|A|', linestyle='--')
         self.ax_acc.axhline(y=9.81, color='gray', linestyle=':', linewidth=1, alpha=0.5, label='1g')
         self.ax_acc.set_ylabel('Acceleration (m/s²)')
+        self.ax_acc.set_ylim(ACCEL_YLIM)   # tighter y-axis — adjust ACCEL_YLIM at top of file
         self.ax_acc.legend(loc='upper right')
         self.ax_acc.set_title(
             f'File {self.loader.current_file} / {self.loader.max_files}  —  '
@@ -155,21 +166,33 @@ class Labeller:
         self.ax_vel.plot(t, velocity, color='purple', linewidth=2, label='Velocity')
         self.ax_vel.axhline(y=0, color='gray', linestyle='-', linewidth=0.5, alpha=0.5)
         self.ax_vel.set_ylabel('Velocity (m/s)')
-        self.ax_vel.set_xlabel('Time (s)')
         self.ax_vel.legend(loc='upper right')
+
+        # Position (double-integrated, drift-corrected)
+        position = self._compute_position(velocity)
+        self.ax_pos.plot(t, position, color='darkorange', linewidth=2, label='Position')
+        self.ax_pos.axhline(y=0, color='gray', linestyle='-', linewidth=0.5, alpha=0.5)
+        self.ax_pos.set_ylabel('Position (m)')
+        self.ax_pos.set_xlabel('Time (s)')
+        self.ax_pos.legend(loc='upper right')
 
         self._draw_boundaries()
         self.fig.canvas.draw_idle()
 
     def _draw_boundaries(self):
-        self.boundary_lines = {ax: [] for ax in ['acc', 'gyro', 'vel']}
-        self.region_texts   = {ax: [] for ax in ['acc', 'gyro', 'vel']}
+        self.boundary_lines = {ax: [] for ax in ['acc', 'gyro', 'vel', 'pos']}
+        self.region_texts   = {ax: [] for ax in ['acc', 'gyro', 'vel', 'pos']}
 
         t = self.df['Time (s)']
         t_min, t_max = t.min(), t.max()
         edges = [t_min] + self.boundaries + [t_max]
 
-        all_axes = {'acc': self.ax_acc, 'gyro': self.ax_gyro, 'vel': self.ax_vel}
+        all_axes = {
+            'acc':  self.ax_acc,
+            'gyro': self.ax_gyro,
+            'vel':  self.ax_vel,
+            'pos':  self.ax_pos,
+        }
 
         for i, phase in enumerate(REP_PHASES):
             mid = (edges[i] + edges[i + 1]) / 2
@@ -189,7 +212,7 @@ class Labeller:
     # ------------------------------------------------------------ Drag logic
 
     def _on_click(self, event):
-        if event.inaxes not in (self.ax_acc, self.ax_gyro, self.ax_vel):
+        if event.inaxes not in (self.ax_acc, self.ax_gyro, self.ax_vel, self.ax_pos):
             return
         if event.xdata is None:
             return

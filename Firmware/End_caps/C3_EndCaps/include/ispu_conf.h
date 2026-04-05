@@ -20,7 +20,7 @@ extern "C" {
 #endif
 
 #include <stdint.h>
-#include <cstddef>
+#include <stddef.h>
 
 #define ISPU_CONF_SENSORS_NUM 1
 
