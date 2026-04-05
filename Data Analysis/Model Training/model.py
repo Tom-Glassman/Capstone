@@ -40,24 +40,27 @@ LABEL_NAMES = {0: "idle", 1: "descent", 2: "pause", 3: "ascent"}
 NUM_CLASSES = 4
 
 # Training hyperparameters — starting points, tune as needed
-LEARNING_RATE = 1e-3
+LEARNING_RATE = 5e-4       # lower LR for more stable training with bigger model
 BATCH_SIZE = 32
-EPOCHS = 80
-PATIENCE = 15        # early stopping: stop if val_loss doesn't improve for N epochs
-VAL_FRACTION = 0.2   # 20% of reps held out for validation
+EPOCHS = 150               # more epochs — early stopping will catch it
+PATIENCE = 25              # more patience to let the model explore
+VAL_FRACTION = 0.2         # 20% of reps held out for validation
 
 
 # ─── MODEL DEFINITION ───────────────────────────────────────────────────────
 
 def build_model(window_size: int, num_channels: int) -> keras.Model:
     """
-    Tiny 1D CNN for ISPU deployment.
+    1D CNN for ISPU deployment — Option E architecture.
 
     Architecture rationale:
-        - 2 Conv1D layers with small filter counts (8, 4) → keeps parameter count
-          low enough for ISPU (target: <2000 parameters)
-        - kernel_size=3 → each filter "sees" 3 consecutive timesteps, enough to
-          detect local acceleration trends
+        - 3 Conv1D layers (16 → 8 → 4 filters) with ~824 trainable parameters,
+          well within the ISPU budget of <2000
+        - Layer 1 uses kernel_size=5 for a wider receptive field (~96 ms at 52 Hz),
+          capturing the shape of phase transitions rather than just instantaneous
+          direction. Layers 2–3 use kernel_size=3 to combine extracted features.
+        - Combined receptive field: 9 samples (~173 ms), nearly double the old
+          architecture — critical for distinguishing phases that unfold over time
         - BatchNormalization → stabilizes training with small batches, acts as
           mild regularization (helpful with limited data)
         - GlobalAveragePooling1D → reduces each filter to a single number by
@@ -67,28 +70,39 @@ def build_model(window_size: int, num_channels: int) -> keras.Model:
           overfitting (the model can't rely on any single feature)
     """
     model = keras.Sequential([
-        # --- Layer 1: detect simple patterns (e.g., rising/falling trends) ---
+        # --- Layer 1: detect local motion patterns with wide receptive field ---
         layers.Conv1D(
-            filters=8,             # 8 different patterns to look for
-            kernel_size=3,         # each looks at 3 consecutive samples
+            filters=16,            # 16 different patterns to look for
+            kernel_size=5,         # each looks at 5 consecutive samples (~96 ms)
             activation="relu",     # zero out negative values → sparse activation
             padding="same",        # output same length as input
             input_shape=(window_size, num_channels),
             name="conv1"
         ),
         layers.BatchNormalization(name="bn1"),
-        layers.Dropout(0.2, name="drop1"),
+        layers.Dropout(0.25, name="drop1"),
 
         # --- Layer 2: combine simple patterns into complex ones ---
         layers.Conv1D(
-            filters=4,             # compress to 4 features
+            filters=8,             # compress to 8 features
             kernel_size=3,
             activation="relu",
             padding="same",
             name="conv2"
         ),
         layers.BatchNormalization(name="bn2"),
-        layers.Dropout(0.2, name="drop2"),
+        layers.Dropout(0.25, name="drop2"),
+
+        # --- Layer 3: higher-level phase signatures ---
+        layers.Conv1D(
+            filters=4,             # compress to 4 features
+            kernel_size=3,
+            activation="relu",
+            padding="same",
+            name="conv3"
+        ),
+        layers.BatchNormalization(name="bn3"),
+        layers.Dropout(0.25, name="drop3"),
 
         # --- Pooling: summarize the whole window into 4 numbers ---
         layers.GlobalAveragePooling1D(name="gap"),
@@ -108,7 +122,7 @@ def build_model(window_size: int, num_channels: int) -> keras.Model:
 
 # ─── DATA SPLITTING ──────────────────────────────────────────────────────────
 
-def split_by_rep(X, y, rep_ids, val_fraction=VAL_FRACTION, random_state=42):
+def split_by_rep(X, y, rep_ids, val_fraction=VAL_FRACTION, random_state=123):
     """
     Split data so that all windows from a given rep are in EITHER train or val.
 

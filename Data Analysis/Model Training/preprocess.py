@@ -30,14 +30,14 @@ import matplotlib.pyplot as plt
 
 # ─── CONFIGURATION ───────────────────────────────────────────────────────────
 
-SENSOR_COLS = ["Ax", "Ay", "Az", "Gx", "Gy", "Gz"]
+SENSOR_COLS = ["Ay", "Az"]
 LABEL_MAP = {"idle": 0, "descent": 1, "pause": 2, "ascent": 3}
 LABEL_NAMES = {v: k for k, v in LABEL_MAP.items()}
 
 # Windowing parameters — tune these
 SAMPLE_RATE_HZ = 52
-WINDOW_SIZE = 20          # samples (~385 ms at 52 Hz)
-WINDOW_STRIDE = 5         # samples (~96 ms) → ~75% overlap
+WINDOW_SIZE = 10          # samples (~192 ms at 52 Hz)
+WINDOW_STRIDE = 2         # samples (~38 ms) → ~80% overlap
 
 
 # ─── LABEL FILLING ───────────────────────────────────────────────────────────
@@ -124,7 +124,7 @@ def load_all_reps(data_dir: str):
     Load all CSV files, fill labels, return sensor arrays and metadata.
 
     Returns:
-        all_sensor:  list of (num_samples, 6) arrays, one per rep
+        all_sensor:  list of (num_samples, 2) arrays, one per rep
         all_labels:  list of (num_samples,) arrays, one per rep
         filenames:   list of filenames for reference
     """
@@ -207,6 +207,40 @@ def load_idle_data(idle_dir: str):
     return all_sensor, all_labels, filenames
 
 
+# ─── FEATURE ENGINEERING ─────────────────────────────────────────────────────
+
+def add_derivative_channels(sensor_arrays: list[np.ndarray]):
+    """
+    Append the first derivative of Ay (dAy) as a new channel.
+
+    Why this helps:
+        Ay alone shows the bar's acceleration, but a 10-sample window of
+        Ay values during descent can look very similar to ascent — both
+        show Ay changing in one direction. The derivative tells the model
+        *which direction* Ay is changing and *how fast*:
+            - dAy negative → Ay is decreasing → descent (bar moving down)
+            - dAy near zero → Ay is flat → pause (bar at chest)
+            - dAy positive → Ay is increasing → ascent (bar moving up)
+
+        This is the single most discriminative feature for phase detection.
+
+    Implementation:
+        np.diff computes consecutive differences. We pad with 0 at the
+        start to keep the same array length as the original.
+
+    Input channels:  [Ay, Az]
+    Output channels: [Ay, Az, dAy]
+    """
+    result = []
+    for sensor in sensor_arrays:
+        ay = sensor[:, 0]  # first column is Ay
+        day = np.diff(ay, prepend=ay[0])  # same length, padded at start
+        day = day.reshape(-1, 1)  # (n_samples, 1)
+        augmented = np.concatenate([sensor, day], axis=1)  # (n_samples, 3)
+        result.append(augmented.astype(np.float32))
+    return result
+
+
 # ─── NORMALIZATION ───────────────────────────────────────────────────────────
 
 def compute_norm_stats(sensor_arrays: list[np.ndarray]):
@@ -214,9 +248,9 @@ def compute_norm_stats(sensor_arrays: list[np.ndarray]):
     Compute per-channel mean and std across ALL training data.
     These constants get hardcoded into firmware later.
     """
-    all_data = np.concatenate(sensor_arrays, axis=0)  # (total_samples, 6)
-    mean = all_data.mean(axis=0)  # (6,)
-    std = all_data.std(axis=0)    # (6,)
+    all_data = np.concatenate(sensor_arrays, axis=0)  # (total_samples, num_channels)
+    mean = all_data.mean(axis=0)  # (num_channels,)
+    std = all_data.std(axis=0)    # (num_channels,)
 
     # Prevent division by zero for any dead channel
     std[std < 1e-6] = 1.0
@@ -271,23 +305,24 @@ def build_dataset(all_sensor, all_labels, window_size, stride):
 
 def plot_example_rep(sensor_data, labels, filename, output_dir):
     """Plot one rep's sensor traces colored by phase label."""
-    fig, axes = plt.subplots(2, 1, figsize=(14, 8), sharex=True)
+    num_channels = sensor_data.shape[1]
+    channel_names = ["Ay", "Az", "dAy"] if num_channels == 3 else SENSOR_COLS
+
+    fig, axes = plt.subplots(num_channels, 1, figsize=(14, 4 * num_channels), sharex=True)
+    if num_channels == 1:
+        axes = [axes]
 
     time = np.arange(len(sensor_data)) / SAMPLE_RATE_HZ
     colors = {0: "#CCCCCC", 1: "#E74C3C", 2: "#F39C12", 3: "#2ECC71"}
     color_array = [colors[l] for l in labels]
 
-    # Accelerometer
-    for i, name in enumerate(["Ax", "Ay", "Az"]):
-        axes[0].scatter(time, sensor_data[:, i], c=color_array, s=8, alpha=0.7)
-    axes[0].set_ylabel("Accelerometer (counts)")
-    axes[0].set_title(f"Rep: {filename}")
+    for i, name in enumerate(channel_names):
+        axes[i].scatter(time, sensor_data[:, i], c=color_array, s=8, alpha=0.7)
+        axes[i].set_ylabel(f"{name} (counts)")
+        axes[i].grid(True, alpha=0.2)
 
-    # Gyroscope
-    for i, name in enumerate(["Gx", "Gy", "Gz"]):
-        axes[1].scatter(time, sensor_data[:, i + 3], c=color_array, s=8, alpha=0.7)
-    axes[1].set_ylabel("Gyroscope (counts)")
-    axes[1].set_xlabel("Time (s)")
+    axes[0].set_title(f"Rep: {filename}")
+    axes[-1].set_xlabel("Time (s)")
 
     # Legend
     from matplotlib.patches import Patch
@@ -359,24 +394,32 @@ def main():
         print("No valid reps loaded. Exiting.")
         return
 
-    # 2. Plot an example rep before normalization
+    # 2. Add derivative features
+    print("\n" + "=" * 60)
+    print("STEP 2: Adding derivative features (dAy)")
+    print("=" * 60)
+    all_sensor = add_derivative_channels(all_sensor)
+    print(f"Channels after feature engineering: Ay, Az, dAy")
+    print(f"Shape per rep: {all_sensor[0].shape}")
+
+    # 3. Plot an example rep before normalization
     plot_example_rep(all_sensor[0], all_labels[0], filenames[0], output_dir)
 
-    # 3. Compute normalization stats on ALL data
+    # 4. Compute normalization stats on ALL data
     #    (In model.py, we'll recompute on train split only — this is for quick inspection)
     print("\n" + "=" * 60)
-    print("STEP 2: Computing normalization stats")
+    print("STEP 3: Computing normalization stats")
     print("=" * 60)
     mean, std = compute_norm_stats(all_sensor)
     print("Per-channel mean:", mean)
     print("Per-channel std: ", std)
 
-    # 4. Normalize
+    # 5. Normalize
     all_sensor_norm = normalize(all_sensor, mean, std)
 
-    # 5. Window
+    # 6. Window
     print("\n" + "=" * 60)
-    print("STEP 3: Creating windows")
+    print("STEP 4: Creating windows")
     print("=" * 60)
     print(f"Window size: {WINDOW_SIZE} samples ({WINDOW_SIZE/SAMPLE_RATE_HZ:.3f}s)")
     print(f"Stride:      {WINDOW_STRIDE} samples ({WINDOW_STRIDE/SAMPLE_RATE_HZ:.3f}s)")
@@ -399,8 +442,9 @@ def main():
     np.save(output_dir / "rep_ids.npy", rep_ids)
 
     # Save normalization stats and config — you'll need these for firmware
+    all_channel_names = SENSOR_COLS + ["dAy"]
     config = {
-        "sensor_cols": SENSOR_COLS,
+        "sensor_cols": all_channel_names,
         "label_map": LABEL_MAP,
         "sample_rate_hz": SAMPLE_RATE_HZ,
         "window_size": WINDOW_SIZE,
