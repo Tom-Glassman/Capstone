@@ -45,4 +45,3 @@ class SessionData(Base):
     analysis_results = Column(JSON, nullable=True)
 
     user = relationship("User", back_populates="sessions")
-    
