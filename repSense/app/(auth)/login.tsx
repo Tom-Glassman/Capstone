@@ -14,20 +14,19 @@ import { login as apiLogin } from "@/services/api";
 
 export default function Login() {
     const [username, setUsername] = useState('');
-    const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [loading, setLoading] = useState(false);
     const { login } = useAuth();
 
     const handleLogin = async () => {
-        if (!username || !email || !password) {
+        if (!username || !password) {
             Alert.alert('Error', 'Please fill in all fields');
             return;
         }
 
         setLoading(true);
         try {
-            const data = await apiLogin(username, email, password);
+            const data = await apiLogin(username, '', password);
             login(data.access_token);
         } catch (err) {
             console.log('Login error:', err);
@@ -52,16 +51,6 @@ export default function Login() {
                 placeholderTextColor="#aaa"
                 value={username}
                 onChangeText={setUsername}
-                autoCapitalize="none"
-            />
-
-            <TextInput
-                style={styles.input}
-                placeholder="Email"
-                placeholderTextColor="#aaa"
-                value={email}
-                onChangeText={setEmail}
-                keyboardType="email-address"
                 autoCapitalize="none"
             />
 

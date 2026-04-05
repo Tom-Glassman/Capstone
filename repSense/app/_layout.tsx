@@ -5,7 +5,7 @@ import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { BLEProvider } from "@/context/BLEContext";
 
 function RootLayoutNav() {
-  const { isAuthenticated, isNewUser, clearNewUser } = useAuth();
+  const { isAuthenticated, isLoading, isNewUser, clearNewUser } = useAuth();
   const segments = useSegments();
   const [mounted, setMounted] = useState(false);
 
@@ -14,7 +14,7 @@ function RootLayoutNav() {
   }, []);
 
   useEffect(() => {
-    if (!mounted) return;
+    if (!mounted || isLoading) return;
 
     const inAuthGroup = segments[0] === '(auth)';
 
@@ -28,7 +28,7 @@ function RootLayoutNav() {
         router.replace('../../(tabs)');
       }
     }
-  }, [isAuthenticated, segments, mounted]);
+  }, [isAuthenticated, isLoading, segments, mounted]);
 
   return (
       <Stack>

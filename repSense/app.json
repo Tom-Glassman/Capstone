@@ -4,7 +4,7 @@
     "slug": "repSense",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "assets/images/RepSense_Logo.png",
+    "icon": "assets/images/RepSenseLogo.png",
     "scheme": "repsense",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
@@ -25,9 +25,9 @@
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
-        "foregroundImage": "assets/images/RepSense_Logo.png",
-        "backgroundImage": "assets/images/RepSense_Logo.png",
-        "monochromeImage": "assets/images/RepSense_Logo.png"
+        "foregroundImage": "assets/images/RepSenseLogo.png",
+        "backgroundImage": "assets/images/RepSenseLogo.png",
+        "monochromeImage": "assets/images/RepSenseLogo.png"
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
@@ -47,7 +47,7 @@
       [
         "expo-splash-screen",
         {
-          "image": "assets/images/RepSense_Logo.png",
+          "image": "assets/images/RepSenseLogo.png",
           "imageWidth": 200,
           "resizeMode": "contain",
           "backgroundColor": "#ffffff",

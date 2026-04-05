@@ -7,6 +7,20 @@
     "preview": {
       "distribution": "internal"
     },
-    "production": {}
+    "production": {
+      "autoIncrement": true,
+      "ios": {
+        "distribution": "store"
+      }
+    }
+  },
+  "submit": {
+    "production": {
+      "ios": {
+        "appleId": "tomglassman2003@gmail.com",
+        "ascAppId": "6761672723",
+        "appleTeamId": "N4JCD49492"
+      }
+    }
   }
 }
