@@ -1,5 +1,6 @@
 import { View, Text, StyleSheet, Image, TouchableOpacity, Modal, TextInput, Pressable, Alert, ActivityIndicator, ScrollView } from 'react-native'
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
+import { useFocusEffect } from '@react-navigation/native'
 import { MaterialCommunityIcons, FontAwesome } from '@expo/vector-icons'
 import * as ImagePicker from 'expo-image-picker'
 import { getMe, getSessions, updateProfile, Session } from '@/services/api';
@@ -236,12 +237,15 @@ const Index = () => {
             setDisplayName(user.name ?? user.username);
             setProfileImageUrl(user.profile_image_url ?? null);
         }).catch(err => console.log('Failed to load user:', err));
+    }, []);
 
+    useFocusEffect(useCallback(() => {
+        setSessionsLoading(true);
         getSessions()
             .then(s => setSessions([...s].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())))
             .catch(err => console.log('Failed to load sessions:', err))
             .finally(() => setSessionsLoading(false));
-    }, []);
+    }, []));
 
     const openModal = () => {
         setEditName(displayName);
