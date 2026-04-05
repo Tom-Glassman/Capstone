@@ -1,8 +1,0 @@
-#define CONFIG_BT_NIMBLE_ROLE_CENTRAL       1
-#define CONFIG_BT_NIMBLE_ROLE_PERIPHERAL    1
-#define CONFIG_BT_NIMBLE_ROLE_OBSERVER      1
-#define CONFIG_BT_NIMBLE_MAX_CONNECTIONS    4
-
-// Enable verbose error strings for debugging connection failures
-#define CONFIG_NIMBLE_CPP_ENABLE_RETURN_CODE_TEXT 1
-#define CONFIG_NIMBLE_CPP_LOG_LEVEL 2  // 0=NONE, 1=ERROR, 2=WARN, 3=INFO, 4=DEBUG
