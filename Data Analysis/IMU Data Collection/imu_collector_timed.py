@@ -18,11 +18,11 @@ else:
 # ─── CONFIGURABLE PARAMETERS ───────────────────────────────────────────────────
 
 PORT              = "COM4"
-BAUD              = 115200
+BAUD              = 115200q
 
 # Rep timing
-REP_DURATION      = 2.5   # Total seconds for one rep cycle (all 4 phases fit within this window)
-NUM_REPS          = 50     # Number of reps to collect; set to 0 for unlimited
+REP_DURATION      = 3   # Total seconds for one rep cycle (all 4 phases fit within this window)
+NUM_REPS          = 100     # Number of reps to collect; set to 0 for unlimited
 COUNTDOWN_SECS    = 3      # Countdown (seconds) shown before the first rep begins
 
 # Tone settings (rep_start beep)
