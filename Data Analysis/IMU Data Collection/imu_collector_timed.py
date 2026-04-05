@@ -21,7 +21,7 @@ PORT              = "COM4"
 BAUD              = 115200
 
 # Rep timing
-REP_DURATION      = 2.0   # Total seconds for one rep cycle (all 4 phases fit within this window)
+REP_DURATION      = 2.5   # Total seconds for one rep cycle (all 4 phases fit within this window)
 NUM_REPS          = 50     # Number of reps to collect; set to 0 for unlimited
 COUNTDOWN_SECS    = 3      # Countdown (seconds) shown before the first rep begins
 
@@ -32,13 +32,13 @@ TONE_DURATION_MS  = 200    # Duration of the beep in milliseconds
 # ───────────────────────────────────────────────────────────────────────────────
 # Phase layout
 # Phases are spaced evenly across REP_DURATION.
-# With 4 phases and REP_DURATION=2.0s the default layout is:
+# With 4 phases and REP_DURATION=2.5s the default layout is:
 #
 #   t=0.00s  →  rep_start  (tone plays here)
-#   t=0.50s  →  pause
-#   t=1.00s  →  ascent
-#   t=1.50s  →  rep_end
-#   t=2.00s  →  next rep_start  (tone plays here)
+#   t=0.5s  →  pause
+#   t=1.25s  →  ascent
+#   t=1.875s  →  rep_end
+#   t=2.5s  →  next rep_start  (tone plays here)
 #
 # "pause" and "ascent" labels are approximate placeholders; the data_labeller
 # script can refine their exact positions after collection.

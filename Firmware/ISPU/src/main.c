@@ -63,6 +63,7 @@ static volatile uint32_t tick = 0;
 #define INFERENCE_STRIDE 5  // run inference every N ticks (~96ms at 52Hz)
 
 // Phase labels — must match training label_map
+// NOTE: idle (0) removed from state machine for testing, but CNN still outputs it
 #define PHASE_IDLE    0
 #define PHASE_DESCENT 1
 #define PHASE_PAUSE   2
@@ -87,28 +88,23 @@ static int8_t *net_output = NULL;
 static uint8_t _net_activations[STAI_NETWORK_ACTIVATIONS_SIZE]
 	__attribute__((aligned(STAI_NETWORK_CONTEXT_ALIGNMENT)));
 
-// ─── State Machine ──────────────────────────────────────────────────────────
+// ─── State Machine (TEST VERSION — no idle, no confirmation) ────────────────
 //
-// Enforces valid phase transitions:
-//   IDLE → DESCENT → PAUSE → ASCENT → IDLE
+// Cycle: DESCENT → PAUSE → ASCENT → (rep complete) → DESCENT ...
+// CNN class 0 (idle) is IGNORED — only classes 1,2,3 drive transitions.
+// No confirmation count — raw argmax directly updates phase.
 //
 // DOUT register layout for metadata:
-//   DOUT_08: current phase (0-3)
+//   DOUT_08: current phase (1-3, never 0)
 //   DOUT_09: rep count
-//   DOUT_10: tick at rep_start   (IDLE → DESCENT)
+//   DOUT_10: tick at rep_start   (→ DESCENT)
 //   DOUT_11: tick at pause       (DESCENT → PAUSE)
 //   DOUT_12: tick at ascent      (PAUSE → ASCENT)
-//   DOUT_13: tick at rep_end     (ASCENT → IDLE)
+//   DOUT_13: tick at rep_end     (ASCENT → next DESCENT)
 //   DOUT_14: rep_complete flag   (1 when a full rep just finished, ESP32 clears it)
 
-static uint8_t  current_phase = PHASE_IDLE;
+static uint8_t  current_phase = PHASE_DESCENT;  // start in descent (no idle)
 static uint16_t rep_count = 0;
-
-// Confidence filter: require N consecutive same-class predictions
-// before accepting a transition. Prevents single-frame glitches.
-#define CONFIRM_COUNT 3
-static uint8_t  pending_phase = PHASE_IDLE;
-static uint8_t  pending_count = 0;
 
 // Timestamps for current rep
 static uint32_t tick_rep_start = 0;
@@ -132,25 +128,33 @@ static uint8_t get_predicted_class(void)
 
 static bool is_valid_transition(uint8_t from, uint8_t to)
 {
-	if (from == PHASE_IDLE    && to == PHASE_DESCENT) return true;
+	// No idle in the cycle: DESCENT → PAUSE → ASCENT → DESCENT
 	if (from == PHASE_DESCENT && to == PHASE_PAUSE)   return true;
 	if (from == PHASE_PAUSE   && to == PHASE_ASCENT)  return true;
-	if (from == PHASE_ASCENT  && to == PHASE_IDLE)    return true;
+	if (from == PHASE_ASCENT  && to == PHASE_DESCENT) return true;
 	return false;
 }
 
 static void update_state_machine(uint8_t predicted)
 {
-	if (predicted == pending_phase) {
-		if (pending_count < 255) pending_count++;
-	} else {
-		pending_phase = predicted;
-		pending_count = 1;
-	}
+	// Ignore idle predictions entirely
+	if (predicted == PHASE_IDLE) return;
 
-	if (pending_count < CONFIRM_COUNT) return;
+	// No confirmation — accept immediately
 	if (predicted == current_phase) return;
 	if (!is_valid_transition(current_phase, predicted)) return;
+
+	// Completing ASCENT → DESCENT means a rep just finished
+	if (current_phase == PHASE_ASCENT && predicted == PHASE_DESCENT) {
+		tick_rep_end = tick;
+		rep_count++;
+
+		cast_uint32_t(ISPU_DOUT_10) = tick_rep_start;
+		cast_uint32_t(ISPU_DOUT_11) = tick_pause;
+		cast_uint32_t(ISPU_DOUT_12) = tick_ascent;
+		cast_uint32_t(ISPU_DOUT_13) = tick_rep_end;
+		cast_uint16_t(ISPU_DOUT_14) = 1;  // rep_complete flag
+	}
 
 	current_phase = predicted;
 
@@ -163,16 +167,6 @@ static void update_state_machine(uint8_t predicted)
 		break;
 	case PHASE_ASCENT:
 		tick_ascent = tick;
-		break;
-	case PHASE_IDLE:
-		tick_rep_end = tick;
-		rep_count++;
-
-		cast_uint32_t(ISPU_DOUT_10) = tick_rep_start;
-		cast_uint32_t(ISPU_DOUT_11) = tick_pause;
-		cast_uint32_t(ISPU_DOUT_12) = tick_ascent;
-		cast_uint32_t(ISPU_DOUT_13) = tick_rep_end;
-		cast_uint16_t(ISPU_DOUT_14) = 1;  // rep_complete flag
 		break;
 	}
 }
@@ -251,15 +245,13 @@ void __attribute__ ((signal)) algo_01_init(void)
 	stai_network_get_outputs(net, &out_ptr, &n_out);
 	net_output = (int8_t *)out_ptr;
 
-	// Initialize state machine
-	current_phase = PHASE_IDLE;
+	// Initialize state machine (test: start in descent, no idle)
+	current_phase = PHASE_DESCENT;
 	rep_count = 0;
-	pending_phase = PHASE_IDLE;
-	pending_count = 0;
 	stride_counter = 0;
 
 	// Clear metadata registers
-	cast_uint16_t(ISPU_DOUT_08) = PHASE_IDLE;
+	cast_uint16_t(ISPU_DOUT_08) = PHASE_DESCENT;
 	cast_uint16_t(ISPU_DOUT_09) = 0;
 	cast_uint32_t(ISPU_DOUT_10) = 0;
 	cast_uint32_t(ISPU_DOUT_11) = 0;
@@ -353,4 +345,4 @@ int main(void)
 		cast_uint32_t(ISPU_INT_STATUS) = int_status;
 		cast_uint8_t(ISPU_INT_PIN) = int_pin;
 	}
-}
+}                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      

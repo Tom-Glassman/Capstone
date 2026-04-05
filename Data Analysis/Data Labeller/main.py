@@ -10,4 +10,3 @@ loader = DataLoader(
     labelled_path=BASE / "Data Labeller" / "labelled_reps" / SESSION
 )
 labeller = Labeller(loader)
-labeller.run()
