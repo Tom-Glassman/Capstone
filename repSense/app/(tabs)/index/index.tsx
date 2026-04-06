@@ -3,7 +3,9 @@ import React, { useState, useEffect, useCallback } from 'react'
 import { useFocusEffect } from '@react-navigation/native'
 import { MaterialCommunityIcons, FontAwesome } from '@expo/vector-icons'
 import * as ImagePicker from 'expo-image-picker'
-import { getMe, getSessions, getSession, updateProfile, Session, SessionAnalysis } from '@/services/api';
+import { getMe, getSessions, getSession, updateProfile, Session, SessionAnalysis, ChannelAnalysis } from '@/services/api';
+
+const ANALYSIS_CHANNELS = ['ch3', 'ch4'];
 import { CartesianChart, Line } from 'victory-native';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -181,40 +183,30 @@ function SessionDetailModal({ session, onClose }: { session: Session | null; onC
                         <Text style={detail.empty}>No sensor data recorded for this session.</Text>
                     )}
 
-                    {/* Backend analysis charts */}
+                    {/* Backend analysis charts — ch3 and ch4 only */}
                     {analysisLoading && (
                         <ActivityIndicator size="small" color="#8AA6B5" style={{ marginVertical: 16 }} />
                     )}
-                    {!analysisLoading && analysis?.chart_emg_b64 && (
-                        <View style={detail.card}>
-                            <Text style={detail.cardLabel}>EMG SIGNAL</Text>
-                            <Image
-                                source={{ uri: `data:image/png;base64,${analysis.chart_emg_b64}` }}
-                                style={detail.analysisChart}
-                                resizeMode="contain"
-                            />
-                        </View>
-                    )}
-                    {!analysisLoading && analysis?.chart_rms_b64 && (
-                        <View style={detail.card}>
-                            <Text style={detail.cardLabel}>EMG RMS</Text>
-                            <Image
-                                source={{ uri: `data:image/png;base64,${analysis.chart_rms_b64}` }}
-                                style={detail.analysisChart}
-                                resizeMode="contain"
-                            />
-                        </View>
-                    )}
-                    {!analysisLoading && analysis?.chart_variance_b64 && (
-                        <View style={detail.card}>
-                            <Text style={detail.cardLabel}>EMG VARIANCE</Text>
-                            <Image
-                                source={{ uri: `data:image/png;base64,${analysis.chart_variance_b64}` }}
-                                style={detail.analysisChart}
-                                resizeMode="contain"
-                            />
-                        </View>
-                    )}
+                    {!analysisLoading && analysis?.channels && ANALYSIS_CHANNELS.map(key => {
+                        const ch = analysis.channels![key];
+                        if (!ch) return null;
+                        return (
+                            <View key={key}>
+                                <Text style={detail.cardLabel}>{key.toUpperCase()} — EMG SIGNAL</Text>
+                                <View style={detail.card}>
+                                    <Image source={{ uri: `data:image/png;base64,${ch.chart_emg_b64}` }} style={detail.analysisChart} resizeMode="contain" />
+                                </View>
+                                <Text style={detail.cardLabel}>{key.toUpperCase()} — RMS + FATIGUE</Text>
+                                <View style={detail.card}>
+                                    <Image source={{ uri: `data:image/png;base64,${ch.chart_rms_b64}` }} style={detail.analysisChart} resizeMode="contain" />
+                                </View>
+                                <Text style={detail.cardLabel}>{key.toUpperCase()} — PER-REP VARIANCE</Text>
+                                <View style={detail.card}>
+                                    <Image source={{ uri: `data:image/png;base64,${ch.chart_variance_b64}` }} style={detail.analysisChart} resizeMode="contain" />
+                                </View>
+                            </View>
+                        );
+                    })}
 
                     <Pressable style={detail.closeBtn} onPress={onClose}>
                         <Text style={detail.closeBtnText}>Done</Text>

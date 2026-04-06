@@ -34,10 +34,19 @@ export interface Session {
     analysis_results?: SessionAnalysis;
 }
 
-export interface SessionAnalysis {
+export interface ChannelAnalysis {
     chart_emg_b64: string;
     chart_rms_b64: string;
     chart_variance_b64: string;
+}
+
+export interface SessionAnalysis {
+    // new format: per-channel
+    channels?: Record<string, ChannelAnalysis>;
+    // legacy single-channel (kept for backwards compat)
+    chart_emg_b64?: string;
+    chart_rms_b64?: string;
+    chart_variance_b64?: string;
 }
 
 export interface AuthToken {

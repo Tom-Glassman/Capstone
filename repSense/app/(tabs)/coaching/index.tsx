@@ -3,7 +3,9 @@ import React, { useRef, useState, useEffect, useCallback } from 'react'
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import { useFocusEffect } from '@react-navigation/native';
-import { getSessions, getSession, Session, SessionAnalysis } from '@/services/api';
+import { getSessions, getSession, Session, SessionAnalysis, ChannelAnalysis } from '@/services/api';
+
+const ANALYSIS_CHANNELS = ['ch3', 'ch4'];
 
 // ── Coaching content (placeholder) ───────────────────────────────────────────
 
@@ -311,47 +313,51 @@ function EMGAnalysisSection({ exerciseId, latestSessionId, sessionDate }: {
                 </View>
             )}
 
-            {!loading && analysis?.chart_emg_b64 && (
-                <View style={analysis_styles.chartCard}>
-                    <Text style={analysis_styles.chartTitle}>Raw EMG Signal</Text>
-                    <Text style={analysis_styles.chartDesc}>
-                        Raw int32 amplitude values over time. Shows the raw muscle activation signal for the whole session.
-                    </Text>
-                    <Image
-                        source={{ uri: `data:image/png;base64,${analysis.chart_emg_b64}` }}
-                        style={analysis_styles.chart}
-                        resizeMode="contain"
-                    />
-                </View>
-            )}
+                    {!loading && analysis && (() => {
+                // Build list of channel entries — new format or legacy single-channel
+                const entries: { key: string; data: ChannelAnalysis }[] = [];
+                if (analysis.channels && Object.keys(analysis.channels).length > 0) {
+                    ANALYSIS_CHANNELS.forEach(k => {
+                        if (analysis.channels![k]) entries.push({ key: k, data: analysis.channels![k] });
+                    });
+                } else if (analysis.chart_emg_b64) {
+                    entries.push({ key: 'ch1', data: {
+                        chart_emg_b64: analysis.chart_emg_b64,
+                        chart_rms_b64: analysis.chart_rms_b64 ?? '',
+                        chart_variance_b64: analysis.chart_variance_b64 ?? '',
+                    }});
+                }
 
-            {!loading && analysis?.chart_rms_b64 && (
-                <View style={analysis_styles.chartCard}>
-                    <Text style={analysis_styles.chartTitle}>RMS Envelope + Rep Peaks + Fatigue Trend</Text>
-                    <Text style={analysis_styles.chartDesc}>
-                        Blue — smoothed RMS envelope  ·  Orange — rep peaks  ·  Black dashed — fatigue trend (increasing = more activation, decreasing = fatigue)
-                    </Text>
-                    <Image
-                        source={{ uri: `data:image/png;base64,${analysis.chart_rms_b64}` }}
-                        style={analysis_styles.chart}
-                        resizeMode="contain"
-                    />
-                </View>
-            )}
+                if (entries.length === 0) return (
+                    <View style={analysis_styles.emptyCard}>
+                        <Text style={analysis_styles.emptyText}>Analysis not yet available for this session.</Text>
+                    </View>
+                );
 
-            {!loading && analysis?.chart_variance_b64 && (
-                <View style={analysis_styles.chartCard}>
-                    <Text style={analysis_styles.chartTitle}>Per-Rep Variance</Text>
-                    <Text style={analysis_styles.chartDesc}>
-                        Gray bars — signal variance per rep  ·  Purple dashed — trend line (rising = less consistent movement over time)
-                    </Text>
-                    <Image
-                        source={{ uri: `data:image/png;base64,${analysis.chart_variance_b64}` }}
-                        style={analysis_styles.chart}
-                        resizeMode="contain"
-                    />
-                </View>
-            )}
+                return entries.map(({ key, data }) => (
+                    <View key={key} style={analysis_styles.channelBlock}>
+                        <Text style={analysis_styles.channelLabel}>{key.toUpperCase()}</Text>
+
+                        <View style={analysis_styles.chartCard}>
+                            <Text style={analysis_styles.chartTitle}>Raw EMG Signal</Text>
+                            <Text style={analysis_styles.chartDesc}>Raw int32 amplitude values over time.</Text>
+                            <Image source={{ uri: `data:image/png;base64,${data.chart_emg_b64}` }} style={analysis_styles.chart} resizeMode="contain" />
+                        </View>
+
+                        <View style={analysis_styles.chartCard}>
+                            <Text style={analysis_styles.chartTitle}>RMS Envelope + Rep Peaks + Fatigue Trend</Text>
+                            <Text style={analysis_styles.chartDesc}>RMS envelope · orange rep peaks · black dashed fatigue trend</Text>
+                            <Image source={{ uri: `data:image/png;base64,${data.chart_rms_b64}` }} style={analysis_styles.chart} resizeMode="contain" />
+                        </View>
+
+                        <View style={analysis_styles.chartCard}>
+                            <Text style={analysis_styles.chartTitle}>Per-Rep Variance</Text>
+                            <Text style={analysis_styles.chartDesc}>Gray bars per rep · purple dashed trend (rising = less consistent)</Text>
+                            <Image source={{ uri: `data:image/png;base64,${data.chart_variance_b64}` }} style={analysis_styles.chart} resizeMode="contain" />
+                        </View>
+                    </View>
+                ));
+            })()}
         </View>
     );
 }
@@ -543,4 +549,6 @@ const analysis_styles = StyleSheet.create({
     chart: { width: '100%', height: 260 },
     emptyCard: { backgroundColor: '#F8FCFF', borderRadius: 20, padding: 20, alignItems: 'center' },
     emptyText: { fontFamily: 'Avenir', fontSize: 13, color: '#8AA6B5', textAlign: 'center', lineHeight: 20 },
+    channelBlock: { marginBottom: 16 },
+    channelLabel: { fontFamily: 'Avenir', fontSize: 13, fontWeight: '800', color: '#44586B', marginBottom: 8, marginLeft: 4 },
 });
