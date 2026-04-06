@@ -171,7 +171,7 @@ def load_idle_data(idle_dir: str):
     These have the same sensor columns but no flag column — everything is idle.
     """
     idle_dir = Path(idle_dir)
-    csv_files = sorted(idle_dir.glob("*.csv"))
+    csv_files = sorted(idle_dir.glob("**/*.csv"))
 
     if len(csv_files) == 0:
         print(f"  No idle CSVs found in {idle_dir}")

@@ -1,0 +1,29 @@
+{
+  "name": "deep_16-8-4-4_k5-3-3-3_drop25",
+  "config": {
+    "filters": [
+      16,
+      8,
+      4,
+      4
+    ],
+    "kernels": [
+      5,
+      3,
+      3,
+      3
+    ],
+    "dropout": 0.25,
+    "lr": 0.0005,
+    "batch_size": 32,
+    "val_fraction": 0.2
+  },
+  "trainable_params": 884,
+  "train_acc": 0.5458363890647888,
+  "val_acc": 0.46366220712661743,
+  "train_loss": 0.9732404351234436,
+  "val_loss": 1.0847055912017822,
+  "best_val_loss": 1.0847055912017822,
+  "epochs_trained": 91,
+  "overfit_gap": 0.08217418193817139
+}

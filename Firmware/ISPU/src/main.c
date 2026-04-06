@@ -36,7 +36,8 @@ static volatile uint32_t int_status;
 static struct iir2 filt[3];
 
 // Global stuff
-// structure to hold samples, 12 bytes per struct
+// Simplified sample struct — we only need Ay and Az for the CNN,
+// but we still read and output all 6 axes for debugging/logging
 typedef struct {
 	int16_t accel_x;
 	int16_t accel_y;
@@ -56,25 +57,26 @@ static volatile uint32_t tick = 0;
 
 // ─── Algo 1: CNN + State Machine ────────────────────────────────────────────
 
-// CNN window parameters — must match training config
-#define WINDOW_SIZE   20
-#define NUM_CHANNELS  6
-#define NUM_CLASSES   4
-#define INFERENCE_STRIDE 5  // run inference every N ticks (~96ms at 52Hz)
+// CNN window parameters — must match training config (preprocess.py)
+#define WINDOW_SIZE   10       // 10 samples (~192ms at 52Hz)
+#define NUM_CHANNELS  3        // Ay, Az, dAy
+#define NUM_CLASSES   4        // idle, descent, pause, ascent
+#define INFERENCE_STRIDE 2     // run inference every 2 ticks (~38ms), matches training stride
 
 // Phase labels — must match training label_map
-// NOTE: idle (0) removed from state machine for testing, but CNN still outputs it
 #define PHASE_IDLE    0
 #define PHASE_DESCENT 1
 #define PHASE_PAUSE   2
 #define PHASE_ASCENT  3
 
 // Normalization constants from training (preprocess.py config.json)
-// TODO: replace with actual values from your trained model
-static const float norm_mean[NUM_CHANNELS] = { 21.6817f, -130.6594f, 3813.3684f, 206.0390f, -319.9383f, -128.2815f };
-static const float norm_std[NUM_CHANNELS]  = { 1657.8153f, 136.5285f, 625.0075f, 208.5667f, 1114.1652f, 197.0041f };
+// Channels: Ay, Az, dAy
+// TODO: replace with actual values from your best trained model's config.json
+static const float norm_mean[NUM_CHANNELS] = { -150.7497f, 18.2171f, -0.1577f };
+static const float norm_std[NUM_CHANNELS]  = { 188.0627f, 21.7067f, 81.2503f };
 
-// Quantization parameters from network.h
+// Quantization parameters from export.py output / network.h
+// TODO: replace with actual values from your exported model
 #define INPUT_SCALE      0.0684676543f
 #define INPUT_ZERO_POINT 16
 
@@ -88,29 +90,39 @@ static int8_t *net_output = NULL;
 static uint8_t _net_activations[STAI_NETWORK_ACTIVATIONS_SIZE]
 	__attribute__((aligned(STAI_NETWORK_CONTEXT_ALIGNMENT)));
 
-// ─── State Machine (TEST VERSION — no idle, no confirmation) ────────────────
+// ─── State Machine (debug version — 1 confirmation) ────────────────────────
 //
-// Cycle: DESCENT → PAUSE → ASCENT → (rep complete) → DESCENT ...
-// CNN class 0 (idle) is IGNORED — only classes 1,2,3 drive transitions.
-// No confirmation count — raw argmax directly updates phase.
+// Enforces valid phase transitions:
+//   IDLE → DESCENT → PAUSE → ASCENT → IDLE → ...
 //
-// DOUT register layout for metadata:
-//   DOUT_08: current phase (1-3, never 0)
+// CONFIRM_COUNT = 1 for initial debugging (raw predictions drive transitions).
+// Increase to 2-3 once basic functionality is verified.
+//
+// DOUT register layout:
+//   DOUT_08: current phase (0-3)
 //   DOUT_09: rep count
-//   DOUT_10: tick at rep_start   (→ DESCENT)
+//   DOUT_10: tick at rep_start   (IDLE → DESCENT)
 //   DOUT_11: tick at pause       (DESCENT → PAUSE)
 //   DOUT_12: tick at ascent      (PAUSE → ASCENT)
-//   DOUT_13: tick at rep_end     (ASCENT → next DESCENT)
+//   DOUT_13: tick at rep_end     (ASCENT → IDLE)
 //   DOUT_14: rep_complete flag   (1 when a full rep just finished, ESP32 clears it)
 
-static uint8_t  current_phase = PHASE_DESCENT;  // start in descent (no idle)
+static uint8_t  current_phase = PHASE_IDLE;
 static uint16_t rep_count = 0;
+
+// Confidence filter — set to 1 for debug, increase later
+#define CONFIRM_COUNT 1
+static uint8_t  pending_phase = PHASE_IDLE;
+static uint8_t  pending_count = 0;
 
 // Timestamps for current rep
 static uint32_t tick_rep_start = 0;
 static uint32_t tick_pause     = 0;
 static uint32_t tick_ascent    = 0;
 static uint32_t tick_rep_end   = 0;
+
+// Previous Ay value for computing dAy derivative on the fly
+static int16_t prev_ay = 0;
 
 static uint8_t get_predicted_class(void)
 {
@@ -128,33 +140,25 @@ static uint8_t get_predicted_class(void)
 
 static bool is_valid_transition(uint8_t from, uint8_t to)
 {
-	// No idle in the cycle: DESCENT → PAUSE → ASCENT → DESCENT
+	if (from == PHASE_IDLE    && to == PHASE_DESCENT) return true;
 	if (from == PHASE_DESCENT && to == PHASE_PAUSE)   return true;
 	if (from == PHASE_PAUSE   && to == PHASE_ASCENT)  return true;
-	if (from == PHASE_ASCENT  && to == PHASE_DESCENT) return true;
+	if (from == PHASE_ASCENT  && to == PHASE_IDLE)    return true;
 	return false;
 }
 
 static void update_state_machine(uint8_t predicted)
 {
-	// Ignore idle predictions entirely
-	if (predicted == PHASE_IDLE) return;
+	if (predicted == pending_phase) {
+		if (pending_count < 255) pending_count++;
+	} else {
+		pending_phase = predicted;
+		pending_count = 1;
+	}
 
-	// No confirmation — accept immediately
+	if (pending_count < CONFIRM_COUNT) return;
 	if (predicted == current_phase) return;
 	if (!is_valid_transition(current_phase, predicted)) return;
-
-	// Completing ASCENT → DESCENT means a rep just finished
-	if (current_phase == PHASE_ASCENT && predicted == PHASE_DESCENT) {
-		tick_rep_end = tick;
-		rep_count++;
-
-		cast_uint32_t(ISPU_DOUT_10) = tick_rep_start;
-		cast_uint32_t(ISPU_DOUT_11) = tick_pause;
-		cast_uint32_t(ISPU_DOUT_12) = tick_ascent;
-		cast_uint32_t(ISPU_DOUT_13) = tick_rep_end;
-		cast_uint16_t(ISPU_DOUT_14) = 1;  // rep_complete flag
-	}
 
 	current_phase = predicted;
 
@@ -167,6 +171,16 @@ static void update_state_machine(uint8_t predicted)
 		break;
 	case PHASE_ASCENT:
 		tick_ascent = tick;
+		break;
+	case PHASE_IDLE:
+		tick_rep_end = tick;
+		rep_count++;
+
+		cast_uint32_t(ISPU_DOUT_10) = tick_rep_start;
+		cast_uint32_t(ISPU_DOUT_11) = tick_pause;
+		cast_uint32_t(ISPU_DOUT_12) = tick_ascent;
+		cast_uint32_t(ISPU_DOUT_13) = tick_rep_end;
+		cast_uint16_t(ISPU_DOUT_14) = 1;  // rep_complete flag
 		break;
 	}
 }
@@ -214,6 +228,7 @@ void __attribute__ ((signal)) algo_00(void)
 	if (count < BUFFER_SIZE) count++;
 	tick++;
 
+	// Output all axes for debugging/logging
 	cast_sint16_t(ISPU_DOUT_00) = current_sample.accel_x;
 	cast_sint16_t(ISPU_DOUT_01) = current_sample.accel_y;
 	cast_sint16_t(ISPU_DOUT_02) = current_sample.accel_z;
@@ -245,13 +260,16 @@ void __attribute__ ((signal)) algo_01_init(void)
 	stai_network_get_outputs(net, &out_ptr, &n_out);
 	net_output = (int8_t *)out_ptr;
 
-	// Initialize state machine (test: start in descent, no idle)
-	current_phase = PHASE_DESCENT;
+	// Initialize state machine
+	current_phase = PHASE_IDLE;
 	rep_count = 0;
+	pending_phase = PHASE_IDLE;
+	pending_count = 0;
 	stride_counter = 0;
+	prev_ay = 0;
 
 	// Clear metadata registers
-	cast_uint16_t(ISPU_DOUT_08) = PHASE_DESCENT;
+	cast_uint16_t(ISPU_DOUT_08) = PHASE_IDLE;
 	cast_uint16_t(ISPU_DOUT_09) = 0;
 	cast_uint32_t(ISPU_DOUT_10) = 0;
 	cast_uint32_t(ISPU_DOUT_11) = 0;
@@ -271,7 +289,8 @@ void __attribute__ ((signal)) algo_01(void)
 	if (count < WINDOW_SIZE) return;
 
 	// ── Fill CNN input from circular buffer ──
-	// Read the most recent WINDOW_SIZE samples, normalize, quantize to int8
+	// Read the most recent WINDOW_SIZE samples
+	// Channels: Ay (raw), Az (raw), dAy (computed on the fly)
 	uint16_t start;
 	if (head >= WINDOW_SIZE) {
 		start = head - WINDOW_SIZE;
@@ -284,14 +303,26 @@ void __attribute__ ((signal)) algo_01(void)
 		volatile imu_sample_t *s = &buffer[idx];
 
 		float raw[NUM_CHANNELS];
-		raw[0] = (float)s->accel_x;
-		raw[1] = (float)s->accel_y;
-		raw[2] = (float)s->accel_z;
-		raw[3] = (float)s->gyro_x;
-		raw[4] = (float)s->gyro_y;
-		raw[5] = (float)s->gyro_z;
+		raw[0] = (float)s->accel_y;    // Ay
+		raw[1] = (float)s->accel_z;    // Az
 
-		// Normalize then quantize to int8, write into network input buffer
+		// Compute dAy: derivative of Ay (current - previous)
+		// For the first sample in the window, use the sample before it
+		if (t == 0) {
+			// Get the sample before the window for the first dAy
+			uint16_t prev_idx;
+			if (start > 0) {
+				prev_idx = start - 1;
+			} else {
+				prev_idx = BUFFER_SIZE - 1;
+			}
+			raw[2] = (float)(s->accel_y - buffer[prev_idx].accel_y);  // dAy
+		} else {
+			uint16_t prev_idx = (start + t - 1) % BUFFER_SIZE;
+			raw[2] = (float)(s->accel_y - buffer[prev_idx].accel_y);  // dAy
+		}
+
+		// Normalize then quantize to int8
 		// Layout: channels_last → [timestep][channel]
 		for (uint8_t ch = 0; ch < NUM_CHANNELS; ch++) {
 			float normalized = (raw[ch] - norm_mean[ch]) / norm_std[ch];
@@ -345,4 +376,4 @@ int main(void)
 		cast_uint32_t(ISPU_INT_STATUS) = int_status;
 		cast_uint8_t(ISPU_INT_PIN) = int_pin;
 	}
-}                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      
+}

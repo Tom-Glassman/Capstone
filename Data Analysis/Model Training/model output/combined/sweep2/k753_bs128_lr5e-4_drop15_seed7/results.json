@@ -1,0 +1,27 @@
+{
+  "name": "k753_bs128_lr5e-4_drop15_seed7",
+  "config": {
+    "filters": [
+      16,
+      8,
+      4
+    ],
+    "kernels": [
+      7,
+      5,
+      3
+    ],
+    "dropout": 0.15,
+    "lr": 0.0005,
+    "batch_size": 128,
+    "val_fraction": 0.2,
+    "seed": 7
+  },
+  "trainable_params": 1176,
+  "train_acc": 0.5729883313179016,
+  "val_acc": 0.5232781767845154,
+  "train_loss": 0.9392308592796326,
+  "val_loss": 1.0313843488693237,
+  "epochs_trained": 94,
+  "overfit_gap": 0.04971015453338623
+}

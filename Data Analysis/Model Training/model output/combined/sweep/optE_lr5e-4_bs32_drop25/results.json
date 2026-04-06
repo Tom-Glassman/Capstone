@@ -1,0 +1,27 @@
+{
+  "name": "optE_lr5e-4_bs32_drop25",
+  "config": {
+    "filters": [
+      16,
+      8,
+      4
+    ],
+    "kernels": [
+      5,
+      3,
+      3
+    ],
+    "dropout": 0.25,
+    "lr": 0.0005,
+    "batch_size": 32,
+    "val_fraction": 0.2
+  },
+  "trainable_params": 824,
+  "train_acc": 0.5752925872802734,
+  "val_acc": 0.48558667302131653,
+  "train_loss": 0.9391806721687317,
+  "val_loss": 1.0263278484344482,
+  "best_val_loss": 1.0263278484344482,
+  "epochs_trained": 106,
+  "overfit_gap": 0.08970591425895691
+}

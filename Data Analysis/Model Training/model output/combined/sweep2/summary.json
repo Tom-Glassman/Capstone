@@ -1,0 +1,395 @@
+[
+  {
+    "name": "k753_bs128_lr5e-4_drop15_seed7",
+    "config": {
+      "filters": [
+        16,
+        8,
+        4
+      ],
+      "kernels": [
+        7,
+        5,
+        3
+      ],
+      "dropout": 0.15,
+      "lr": 0.0005,
+      "batch_size": 128,
+      "val_fraction": 0.2,
+      "seed": 7
+    },
+    "trainable_params": 1176,
+    "train_acc": 0.5729883313179016,
+    "val_acc": 0.5232781767845154,
+    "train_loss": 0.9392308592796326,
+    "val_loss": 1.0313843488693237,
+    "epochs_trained": 94,
+    "overfit_gap": 0.04971015453338623
+  },
+  {
+    "name": "bs128_lr5e-4_drop15_seed7",
+    "config": {
+      "filters": [
+        16,
+        8,
+        4
+      ],
+      "kernels": [
+        5,
+        3,
+        3
+      ],
+      "dropout": 0.15,
+      "lr": 0.0005,
+      "batch_size": 128,
+      "val_fraction": 0.2,
+      "seed": 7
+    },
+    "trainable_params": 824,
+    "train_acc": 0.5728746056556702,
+    "val_acc": 0.52173912525177,
+    "train_loss": 0.9301621913909912,
+    "val_loss": 1.033617615699768,
+    "epochs_trained": 169,
+    "overfit_gap": 0.051135480403900146
+  },
+  {
+    "name": "k753_bs128_lr5e-4_drop20",
+    "config": {
+      "filters": [
+        16,
+        8,
+        4
+      ],
+      "kernels": [
+        7,
+        5,
+        3
+      ],
+      "dropout": 0.2,
+      "lr": 0.0005,
+      "batch_size": 128,
+      "val_fraction": 0.2
+    },
+    "trainable_params": 1176,
+    "train_acc": 0.5997648239135742,
+    "val_acc": 0.5138043165206909,
+    "train_loss": 0.8910590410232544,
+    "val_loss": 1.0195300579071045,
+    "epochs_trained": 100,
+    "overfit_gap": 0.0859605073928833
+  },
+  {
+    "name": "bs256_lr1e-3_drop15",
+    "config": {
+      "filters": [
+        16,
+        8,
+        4
+      ],
+      "kernels": [
+        5,
+        3,
+        3
+      ],
+      "dropout": 0.15,
+      "lr": 0.001,
+      "batch_size": 256,
+      "val_fraction": 0.2
+    },
+    "trainable_params": 824,
+    "train_acc": 0.602340817451477,
+    "val_acc": 0.513195276260376,
+    "train_loss": 0.888467013835907,
+    "val_loss": 1.0344207286834717,
+    "epochs_trained": 120,
+    "overfit_gap": 0.08914554119110107
+  },
+  {
+    "name": "k753_bs128_lr8e-4_drop15",
+    "config": {
+      "filters": [
+        16,
+        8,
+        4
+      ],
+      "kernels": [
+        7,
+        5,
+        3
+      ],
+      "dropout": 0.15,
+      "lr": 0.0008,
+      "batch_size": 128,
+      "val_fraction": 0.2
+    },
+    "trainable_params": 1176,
+    "train_acc": 0.6119728684425354,
+    "val_acc": 0.512992262840271,
+    "train_loss": 0.8656548857688904,
+    "val_loss": 1.0160837173461914,
+    "epochs_trained": 101,
+    "overfit_gap": 0.0989806056022644
+  },
+  {
+    "name": "bs128_lr8e-4_drop15",
+    "config": {
+      "filters": [
+        16,
+        8,
+        4
+      ],
+      "kernels": [
+        5,
+        3,
+        3
+      ],
+      "dropout": 0.15,
+      "lr": 0.0008,
+      "batch_size": 128,
+      "val_fraction": 0.2
+    },
+    "trainable_params": 824,
+    "train_acc": 0.6130928993225098,
+    "val_acc": 0.5123832821846008,
+    "train_loss": 0.8674703240394592,
+    "val_loss": 1.0052690505981445,
+    "epochs_trained": 207,
+    "overfit_gap": 0.10070961713790894
+  },
+  {
+    "name": "k753_bs128_lr5e-4_drop15",
+    "config": {
+      "filters": [
+        16,
+        8,
+        4
+      ],
+      "kernels": [
+        7,
+        5,
+        3
+      ],
+      "dropout": 0.15,
+      "lr": 0.0005,
+      "batch_size": 128,
+      "val_fraction": 0.2
+    },
+    "trainable_params": 1176,
+    "train_acc": 0.5958447456359863,
+    "val_acc": 0.5079171657562256,
+    "train_loss": 0.8746562600135803,
+    "val_loss": 1.0177210569381714,
+    "epochs_trained": 105,
+    "overfit_gap": 0.08792757987976074
+  },
+  {
+    "name": "bs128_lr5e-4_drop10",
+    "config": {
+      "filters": [
+        16,
+        8,
+        4
+      ],
+      "kernels": [
+        5,
+        3,
+        3
+      ],
+      "dropout": 0.1,
+      "lr": 0.0005,
+      "batch_size": 128,
+      "val_fraction": 0.2
+    },
+    "trainable_params": 824,
+    "train_acc": 0.6014448404312134,
+    "val_acc": 0.5036540627479553,
+    "train_loss": 0.8654319643974304,
+    "val_loss": 1.0093841552734375,
+    "epochs_trained": 183,
+    "overfit_gap": 0.09779077768325806
+  },
+  {
+    "name": "bs256_lr5e-4_drop15",
+    "config": {
+      "filters": [
+        16,
+        8,
+        4
+      ],
+      "kernels": [
+        5,
+        3,
+        3
+      ],
+      "dropout": 0.15,
+      "lr": 0.0005,
+      "batch_size": 256,
+      "val_fraction": 0.2
+    },
+    "trainable_params": 824,
+    "train_acc": 0.5896286964416504,
+    "val_acc": 0.4973609447479248,
+    "train_loss": 0.88699871301651,
+    "val_loss": 1.0259714126586914,
+    "epochs_trained": 216,
+    "overfit_gap": 0.09226775169372559
+  },
+  {
+    "name": "bs128_lr5e-4_drop15",
+    "config": {
+      "filters": [
+        16,
+        8,
+        4
+      ],
+      "kernels": [
+        5,
+        3,
+        3
+      ],
+      "dropout": 0.15,
+      "lr": 0.0005,
+      "batch_size": 128,
+      "val_fraction": 0.2
+    },
+    "trainable_params": 824,
+    "train_acc": 0.5799406170845032,
+    "val_acc": 0.49431586265563965,
+    "train_loss": 0.9167179465293884,
+    "val_loss": 1.0229259729385376,
+    "epochs_trained": 88,
+    "overfit_gap": 0.08562475442886353
+  },
+  {
+    "name": "bs128_lr5e-4_drop20",
+    "config": {
+      "filters": [
+        16,
+        8,
+        4
+      ],
+      "kernels": [
+        5,
+        3,
+        3
+      ],
+      "dropout": 0.2,
+      "lr": 0.0005,
+      "batch_size": 128,
+      "val_fraction": 0.2
+    },
+    "trainable_params": 824,
+    "train_acc": 0.5749006271362305,
+    "val_acc": 0.4886317551136017,
+    "train_loss": 0.928410530090332,
+    "val_loss": 1.0478646755218506,
+    "epochs_trained": 93,
+    "overfit_gap": 0.08626887202262878
+  },
+  {
+    "name": "bs128_lr5e-4_drop15_seed123",
+    "config": {
+      "filters": [
+        16,
+        8,
+        4
+      ],
+      "kernels": [
+        5,
+        3,
+        3
+      ],
+      "dropout": 0.15,
+      "lr": 0.0005,
+      "batch_size": 128,
+      "val_fraction": 0.2,
+      "seed": 123
+    },
+    "trainable_params": 824,
+    "train_acc": 0.5945628881454468,
+    "val_acc": 0.4863421618938446,
+    "train_loss": 0.903062105178833,
+    "val_loss": 1.041022777557373,
+    "epochs_trained": 145,
+    "overfit_gap": 0.10822072625160217
+  },
+  {
+    "name": "bs128_lr8e-4_drop20",
+    "config": {
+      "filters": [
+        16,
+        8,
+        4
+      ],
+      "kernels": [
+        5,
+        3,
+        3
+      ],
+      "dropout": 0.2,
+      "lr": 0.0008,
+      "batch_size": 128,
+      "val_fraction": 0.2
+    },
+    "trainable_params": 824,
+    "train_acc": 0.5631964802742004,
+    "val_acc": 0.47990256547927856,
+    "train_loss": 0.9232656955718994,
+    "val_loss": 1.0461922883987427,
+    "epochs_trained": 202,
+    "overfit_gap": 0.08329391479492188
+  },
+  {
+    "name": "k753_bs128_lr5e-4_drop15_val10",
+    "config": {
+      "filters": [
+        16,
+        8,
+        4
+      ],
+      "kernels": [
+        7,
+        5,
+        3
+      ],
+      "dropout": 0.15,
+      "lr": 0.0005,
+      "batch_size": 128,
+      "val_fraction": 0.1
+    },
+    "trainable_params": 1176,
+    "train_acc": 0.5905780792236328,
+    "val_acc": 0.4561281204223633,
+    "train_loss": 0.8960702419281006,
+    "val_loss": 1.091863989830017,
+    "epochs_trained": 94,
+    "overfit_gap": 0.13444995880126953
+  },
+  {
+    "name": "bs128_lr5e-4_drop15_val10",
+    "config": {
+      "filters": [
+        16,
+        8,
+        4
+      ],
+      "kernels": [
+        5,
+        3,
+        3
+      ],
+      "dropout": 0.15,
+      "lr": 0.0005,
+      "batch_size": 128,
+      "val_fraction": 0.1
+    },
+    "trainable_params": 824,
+    "train_acc": 0.5868113040924072,
+    "val_acc": 0.4495125412940979,
+    "train_loss": 0.8991736173629761,
+    "val_loss": 1.1061468124389648,
+    "epochs_trained": 104,
+    "overfit_gap": 0.13729876279830933
+  }
+]

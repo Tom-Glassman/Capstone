@@ -39,12 +39,12 @@ from sklearn.metrics import confusion_matrix, classification_report
 LABEL_NAMES = {0: "idle", 1: "descent", 2: "pause", 3: "ascent"}
 NUM_CLASSES = 4
 
-# Training hyperparameters — starting points, tune as needed
-LEARNING_RATE = 5e-4       # lower LR for more stable training with bigger model
-BATCH_SIZE = 32
-EPOCHS = 150               # more epochs — early stopping will catch it
-PATIENCE = 25              # more patience to let the model explore
-VAL_FRACTION = 0.2         # 20% of reps held out for validation
+# Training hyperparameters
+LEARNING_RATE = 3e-4       # slightly lower than 5e-4 — smoother convergence, less overshooting
+BATCH_SIZE = 64            # larger batches = more stable gradient estimates with 18K windows
+EPOCHS = 200               # more runway — early stopping will catch it
+PATIENCE = 30              # more patience since lower LR means slower improvement
+VAL_FRACTION = 0.15        # 85/15 split — gives the model ~700 more training windows
 
 
 # ─── MODEL DEFINITION ───────────────────────────────────────────────────────
@@ -54,33 +54,26 @@ def build_model(window_size: int, num_channels: int) -> keras.Model:
     1D CNN for ISPU deployment — Option E architecture.
 
     Architecture rationale:
-        - 3 Conv1D layers (16 → 8 → 4 filters) with ~824 trainable parameters,
-          well within the ISPU budget of <2000
-        - Layer 1 uses kernel_size=5 for a wider receptive field (~96 ms at 52 Hz),
-          capturing the shape of phase transitions rather than just instantaneous
-          direction. Layers 2–3 use kernel_size=3 to combine extracted features.
-        - Combined receptive field: 9 samples (~173 ms), nearly double the old
-          architecture — critical for distinguishing phases that unfold over time
-        - BatchNormalization → stabilizes training with small batches, acts as
-          mild regularization (helpful with limited data)
-        - GlobalAveragePooling1D → reduces each filter to a single number by
-          averaging across time. This avoids a huge Dense layer and makes the
-          model robust to slight timing variations
-        - Dropout → randomly disables neurons during training to prevent
-          overfitting (the model can't rely on any single feature)
+        - 3 Conv1D layers (16 → 8 → 4 filters) with ~824 trainable parameters
+        - This is the right capacity for ~18K training windows — Option G (1680
+          params) overfits because the model has too many parameters relative
+          to the data variety
+        - Layer 1 uses kernel_size=5 for a wider receptive field (~96 ms at 52 Hz)
+        - Combined receptive field: 9 samples (~173 ms)
+        - Dropout at 0.3 (up from 0.25) to further regularize with 4 classes
     """
     model = keras.Sequential([
         # --- Layer 1: detect local motion patterns with wide receptive field ---
         layers.Conv1D(
             filters=16,            # 16 different patterns to look for
             kernel_size=5,         # each looks at 5 consecutive samples (~96 ms)
-            activation="relu",     # zero out negative values → sparse activation
-            padding="same",        # output same length as input
+            activation="relu",
+            padding="same",
             input_shape=(window_size, num_channels),
             name="conv1"
         ),
         layers.BatchNormalization(name="bn1"),
-        layers.Dropout(0.25, name="drop1"),
+        layers.Dropout(0.3, name="drop1"),
 
         # --- Layer 2: combine simple patterns into complex ones ---
         layers.Conv1D(
@@ -91,7 +84,7 @@ def build_model(window_size: int, num_channels: int) -> keras.Model:
             name="conv2"
         ),
         layers.BatchNormalization(name="bn2"),
-        layers.Dropout(0.25, name="drop2"),
+        layers.Dropout(0.3, name="drop2"),
 
         # --- Layer 3: higher-level phase signatures ---
         layers.Conv1D(
@@ -102,7 +95,7 @@ def build_model(window_size: int, num_channels: int) -> keras.Model:
             name="conv3"
         ),
         layers.BatchNormalization(name="bn3"),
-        layers.Dropout(0.25, name="drop3"),
+        layers.Dropout(0.3, name="drop3"),
 
         # --- Pooling: summarize the whole window into 4 numbers ---
         layers.GlobalAveragePooling1D(name="gap"),
@@ -122,7 +115,7 @@ def build_model(window_size: int, num_channels: int) -> keras.Model:
 
 # ─── DATA SPLITTING ──────────────────────────────────────────────────────────
 
-def split_by_rep(X, y, rep_ids, val_fraction=VAL_FRACTION, random_state=123):
+def split_by_rep(X, y, rep_ids, val_fraction=VAL_FRACTION, random_state=42):
     """
     Split data so that all windows from a given rep are in EITHER train or val.
 

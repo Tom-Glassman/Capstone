@@ -1,0 +1,27 @@
+{
+  "name": "optE_lr1e-4_bs64_drop30",
+  "config": {
+    "filters": [
+      16,
+      8,
+      4
+    ],
+    "kernels": [
+      5,
+      3,
+      3
+    ],
+    "dropout": 0.3,
+    "lr": 0.0001,
+    "batch_size": 64,
+    "val_fraction": 0.15
+  },
+  "trainable_params": 824,
+  "train_acc": 0.5209159851074219,
+  "val_acc": 0.44372740387916565,
+  "train_loss": 0.9984155297279358,
+  "val_loss": 1.1038177013397217,
+  "best_val_loss": 1.1038175821304321,
+  "epochs_trained": 200,
+  "overfit_gap": 0.07718858122825623
+}

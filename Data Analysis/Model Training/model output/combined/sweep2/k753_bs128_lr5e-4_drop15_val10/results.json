@@ -1,0 +1,26 @@
+{
+  "name": "k753_bs128_lr5e-4_drop15_val10",
+  "config": {
+    "filters": [
+      16,
+      8,
+      4
+    ],
+    "kernels": [
+      7,
+      5,
+      3
+    ],
+    "dropout": 0.15,
+    "lr": 0.0005,
+    "batch_size": 128,
+    "val_fraction": 0.1
+  },
+  "trainable_params": 1176,
+  "train_acc": 0.5905780792236328,
+  "val_acc": 0.4561281204223633,
+  "train_loss": 0.8960702419281006,
+  "val_loss": 1.091863989830017,
+  "epochs_trained": 94,
+  "overfit_gap": 0.13444995880126953
+}

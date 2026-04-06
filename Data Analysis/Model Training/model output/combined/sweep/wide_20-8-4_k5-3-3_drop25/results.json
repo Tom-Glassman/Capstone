@@ -1,0 +1,27 @@
+{
+  "name": "wide_20-8-4_k5-3-3_drop25",
+  "config": {
+    "filters": [
+      20,
+      8,
+      4
+    ],
+    "kernels": [
+      5,
+      3,
+      3
+    ],
+    "dropout": 0.25,
+    "lr": 0.0005,
+    "batch_size": 32,
+    "val_fraction": 0.2
+  },
+  "trainable_params": 992,
+  "train_acc": 0.5303802490234375,
+  "val_acc": 0.4522939622402191,
+  "train_loss": 1.0240002870559692,
+  "val_loss": 1.1241217851638794,
+  "best_val_loss": 1.1241217851638794,
+  "epochs_trained": 56,
+  "overfit_gap": 0.07808628678321838
+}

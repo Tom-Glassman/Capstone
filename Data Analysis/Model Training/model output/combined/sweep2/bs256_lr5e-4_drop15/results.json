@@ -1,0 +1,26 @@
+{
+  "name": "bs256_lr5e-4_drop15",
+  "config": {
+    "filters": [
+      16,
+      8,
+      4
+    ],
+    "kernels": [
+      5,
+      3,
+      3
+    ],
+    "dropout": 0.15,
+    "lr": 0.0005,
+    "batch_size": 256,
+    "val_fraction": 0.2
+  },
+  "trainable_params": 824,
+  "train_acc": 0.5896286964416504,
+  "val_acc": 0.4973609447479248,
+  "train_loss": 0.88699871301651,
+  "val_loss": 1.0259714126586914,
+  "epochs_trained": 216,
+  "overfit_gap": 0.09226775169372559
+}
