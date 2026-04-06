@@ -7,7 +7,7 @@
 #include "ispu_loader.h"
 
 // ── Comment out this line for normal operation ──
-#define DATA_COLLECTION_MODE
+// #define DATA_COLLECTION_MODE
 
 static bool running = false;
 static bool send_once = false;
@@ -99,24 +99,24 @@ void setup()
         Serial.println("ERROR: BLE init failed!");
     }
 
-    running = true;
+    // running = true;
     exercise_start_ms = millis();
     Serial.println("Setup complete. Waiting for connection...");
 }
 
 void loop()
 {
-    // if (!ble_is_connected())
-    // {
-    //     delay(100);
-    //     return;
-    // }
+    if (!ble_is_connected())
+    {
+        delay(100);
+        return;
+    }
 
-    // if (!running && !send_once)
-    // {
-    //     delay(10);
-    //     return;
-    // }
+    if (!running && !send_once)
+    {
+        delay(10);
+        return;
+    }
 
 #ifdef DATA_COLLECTION_MODE
 

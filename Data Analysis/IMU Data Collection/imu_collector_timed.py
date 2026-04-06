@@ -18,7 +18,7 @@ else:
 # ─── CONFIGURABLE PARAMETERS ───────────────────────────────────────────────────
 
 PORT              = "COM4"
-BAUD              = 115200q
+BAUD              = 115200
 
 # Rep timing
 REP_DURATION      = 3   # Total seconds for one rep cycle (all 4 phases fit within this window)
