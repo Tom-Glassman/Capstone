@@ -54,7 +54,8 @@ function SessionDetailModal({ session, onClose }: { session: Session | null; onC
         const hasNewFormat = channelKeys.some(k => Array.isArray(emgRaw[k]));
 
         if (hasNewFormat) {
-            channelKeys.forEach((key, idx) => {
+            ANALYSIS_CHANNELS.forEach(key => {
+                const idx = channelKeys.indexOf(key);
                 const samples: number[] = Array.isArray(emgRaw[key]) ? emgRaw[key] : [];
                 if (samples.some(v => v !== 0)) {
                     emgChannels.push({
