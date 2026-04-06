@@ -1,0 +1,264 @@
+ST Edge AI Core v4.0.0-20500 359356bb0
+Created date          : 2026-04-05 22:11:27
+Parameters            : generate --model firmware export/combined/bench_cnn_int8.tflite --target ispu --device ism330is
+
+Exec/report summary (generate)
+---------------------------------------------------------------------------------------------------------------------------------------
+model file         :   /Users/connormceleney/C3_RepSense/Data Analysis/Model Training/firmware export/combined/bench_cnn_int8.tflite   
+type               :   tflite                                                                                                          
+c_name             :   network                                                                                                         
+options            :   allocate-inputs, allocate-outputs, use-lite-runtime, use-st-ai                                                  
+optimization       :   balanced                                                                                                        
+target/series      :   ispu                                                                                                            
+device             :   ism330is                                                                                                        
+workspace dir      :   /Users/connormceleney/C3_RepSense/Data Analysis/Model Training/st_ai_ws                                         
+output dir         :   /Users/connormceleney/C3_RepSense/Data Analysis/Model Training/st_ai_output                                     
+model_fmt          :   ss/sa per channel                                                                                               
+model_name         :   bench_cnn_int8                                                                                                  
+model_hash         :   0x3b99f85d54c25dae4a7c437a28a6531f                                                                              
+params #           :   1,176 items (1.24 KiB)                                                                                          
+---------------------------------------------------------------------------------------------------------------------------------------
+input 1/1          :   'serving_default_in.._layer_140', int8(1x10x3), 30 Bytes, QLinear(0.098712608,-1,int8), activations             
+output 1/1         :   'nl_17', int8(1x4), 4 Bytes, QLinear(0.003906250,-128,int8), activations                                        
+macc               :   11,428                                                                                                          
+weights (ro)       :   1,272 B (1.24 KiB) (1 segment) / -3,432(-73.0%) vs float model                                                  
+activations (rw)   :   1,952 B (1.91 KiB) (1 segment) *                                                                                
+ram (total)        :   1,952 B (1.91 KiB) = 1,952 + 0 + 0                                                                              
+---------------------------------------------------------------------------------------------------------------------------------------
+(*) 'input'/'output' buffers are allocated in the activations buffer
+
+Model name - bench_cnn_int8
+------ ------------------------------------------------ --------------------- ------------ ------- -------------------------------- --- -------------- --------------- ---------------------- 
+m_id   layer (type,original)                            oshape                param/size      macc                     connected to   | c_size         c_macc          c_type                 
+------ ------------------------------------------------ --------------------- ------------ ------- -------------------------------- --- -------------- --------------- ---------------------- 
+0      serving_default_in.._layer_140 (Input, )         [b:1,h:10,c:3]                                                                |                                
+       reshape_0 (Reshape, EXPAND_DIMS)                 [b:1,h:1,w:10,c:3]                           serving_default_in.._layer_140   |                                
+------ ------------------------------------------------ --------------------- ------------ ------- -------------------------------- --- -------------- --------------- ---------------------- 
+1      conv2d_1 (Conv2D, CONV_2D)                       [b:1,h:1,w:10,c:16]   352/400        3,376                        reshape_0   |                                Conv2D_[0]             
+       nl_1_nl (Nonlinearity, CONV_2D)                  [b:1,h:1,w:10,c:16]                    160                         conv2d_1   |                -160(-100.0%)   
+------ ------------------------------------------------ --------------------- ------------ ------- -------------------------------- --- -------------- --------------- ---------------------- 
+2      sequential_14_1_bn..chnorm_mul (Placeholder, )   [b:16]                16/16                                                   |                +160(+100.0%)   Eltwise/mul_[1]        
+       eltwise_2 (Eltwise, MUL)                         [b:1,h:1,w:10,c:16]                    160                          nl_1_nl   |                -160(-100.0%)   
+                                                                                                     sequential_14_1_bn..chnorm_mul   | 
+------ ------------------------------------------------ --------------------- ------------ ------- -------------------------------- --- -------------- --------------- ---------------------- 
+3      sequential_14_1_bn..chnorm_sub (Placeholder, )   [b:16]                16/16                                                   |                +160(+100.0%)   Eltwise/add_[2]        
+       eltwise_3 (Eltwise, ADD)                         [b:1,h:1,w:10,c:16]                    160                        eltwise_2   |                -160(-100.0%)   
+                                                                                                     sequential_14_1_bn..chnorm_sub   | 
+------ ------------------------------------------------ --------------------- ------------ ------- -------------------------------- --- -------------- --------------- ---------------------- 
+4      reshape_4 (Reshape, RESHAPE)                     [b:1,h:10,c:16]                                                   eltwise_3   |                                
+------ ------------------------------------------------ --------------------- ------------ ------- -------------------------------- --- -------------- --------------- ---------------------- 
+5      reshape_5 (Reshape, EXPAND_DIMS)                 [b:1,h:1,w:10,c:16]                                               reshape_4   |                                
+------ ------------------------------------------------ --------------------- ------------ ------- -------------------------------- --- -------------- --------------- ---------------------- 
+6      conv2d_6 (Conv2D, CONV_2D)                       [b:1,h:1,w:10,c:8]    648/672        6,408                        reshape_5   |                                Conv2D_[3]             
+       nl_6_nl (Nonlinearity, CONV_2D)                  [b:1,h:1,w:10,c:8]                      80                         conv2d_6   |                -80(-100.0%)    
+------ ------------------------------------------------ --------------------- ------------ ------- -------------------------------- --- -------------- --------------- ---------------------- 
+7      sequential_14_1_bn..chnorm_mul (Placeholder, )   [b:8]                 8/8                                                     |                +80(+100.0%)    Eltwise/mul_[4]        
+       eltwise_7 (Eltwise, MUL)                         [b:1,h:1,w:10,c:8]                      80                          nl_6_nl   |                -80(-100.0%)    
+                                                                                                     sequential_14_1_bn..chnorm_mul   | 
+------ ------------------------------------------------ --------------------- ------------ ------- -------------------------------- --- -------------- --------------- ---------------------- 
+8      sequential_14_1_bn..chnorm_sub (Placeholder, )   [b:8]                 8/8                                                     |                +80(+100.0%)    Eltwise/add_[5]        
+       eltwise_8 (Eltwise, ADD)                         [b:1,h:1,w:10,c:8]                      80                        eltwise_7   |                -80(-100.0%)    
+                                                                                                     sequential_14_1_bn..chnorm_sub   | 
+------ ------------------------------------------------ --------------------- ------------ ------- -------------------------------- --- -------------- --------------- ---------------------- 
+9      reshape_9 (Reshape, RESHAPE)                     [b:1,h:10,c:8]                                                    eltwise_8   |                                
+------ ------------------------------------------------ --------------------- ------------ ------- -------------------------------- --- -------------- --------------- ---------------------- 
+10     reshape_10 (Reshape, EXPAND_DIMS)                [b:1,h:1,w:10,c:8]                                                reshape_9   |                                
+------ ------------------------------------------------ --------------------- ------------ ------- -------------------------------- --- -------------- --------------- ---------------------- 
+11     conv2d_11 (Conv2D, CONV_2D)                      [b:1,h:1,w:10,c:4]    100/112          964                       reshape_10   |                                Conv2D_[6]             
+       nl_11_nl (Nonlinearity, CONV_2D)                 [b:1,h:1,w:10,c:4]                      40                        conv2d_11   |                -40(-100.0%)    
+------ ------------------------------------------------ --------------------- ------------ ------- -------------------------------- --- -------------- --------------- ---------------------- 
+12     sequential_14_1_bn..chnorm_mul (Placeholder, )   [b:4]                 4/4                                                     |                +40(+100.0%)    Eltwise/mul_[7]        
+       eltwise_12 (Eltwise, MUL)                        [b:1,h:1,w:10,c:4]                      40                         nl_11_nl   |                -40(-100.0%)    
+                                                                                                     sequential_14_1_bn..chnorm_mul   | 
+------ ------------------------------------------------ --------------------- ------------ ------- -------------------------------- --- -------------- --------------- ---------------------- 
+13     sequential_14_1_bn..chnorm_sub (Placeholder, )   [b:4]                 4/4                                                     |                +40(+100.0%)    Eltwise/add_[8]        
+       eltwise_13 (Eltwise, ADD)                        [b:1,h:1,w:10,c:4]                      40                       eltwise_12   |                -40(-100.0%)    
+                                                                                                     sequential_14_1_bn..chnorm_sub   | 
+------ ------------------------------------------------ --------------------- ------------ ------- -------------------------------- --- -------------- --------------- ---------------------- 
+14     reshape_14 (Reshape, RESHAPE)                    [b:1,h:10,c:4]                                                   eltwise_13   |                                
+------ ------------------------------------------------ --------------------- ------------ ------- -------------------------------- --- -------------- --------------- ---------------------- 
+15     pool_15 (Pool, MEAN)                             [b:1,h:1,c:4]                           40                       reshape_14   |                                Pool_[9]               
+       reshape_15_reshape (Reshape, MEAN)               [b:1,c:4]                                                           pool_15   |                                
+------ ------------------------------------------------ --------------------- ------------ ------- -------------------------------- --- -------------- --------------- ---------------------- 
+16     sequential_14_1_ou..t_1_MatMul (Placeholder, )   [b:4,c:4]             16/16                                                   | +16(+100.0%)   +20(+100.0%)    Dense_[10]             
+       sequential_14_1_ou.._1_BiasAdd (Placeholder, )   [b:4]                 4/16                                                    | -16(-100.0%)                   
+       gemm_16 (Gemm, FULLY_CONNECTED)                  [b:1,c:4]                               20               reshape_15_reshape   |                -20(-100.0%)    
+                                                                                                     sequential_14_1_ou..t_1_MatMul   | 
+                                                                                                     sequential_14_1_ou.._1_BiasAdd   | 
+------ ------------------------------------------------ --------------------- ------------ ------- -------------------------------- --- -------------- --------------- ---------------------- 
+17     nl_17 (Nonlinearity, SOFTMAX)                    [b:1,c:4]                               60                          gemm_16   |                                Nonlinearity_[o][11]   
+------ ------------------------------------------------ --------------------- ------------ ------- -------------------------------- --- -------------- --------------- ---------------------- 
+model/c-model: macc=11,708/11,428 -280(-2.4%) weights=1,272/1,272  activations=--/1,952 io=--/0
+
+
+
+Generated C-graph summary
+------------------------------------------------------------------------------------------------------------------------
+model name            : bench_cnn_int8
+c-name                : network
+c-node #              : 12
+c-array #             : 32
+activations size      : 1952 (1 segment)
+weights size          : 1272 (1 segment)
+macc                  : 11428
+inputs                : ['serving_default_input_layer_140_output']
+outputs               : ['nl_17_output']
+
+C-Arrays (32)
+------ ---------------------------------------- ----------- ------------------------- ----------- --------- 
+c_id   name (*_array)                           item/size   domain/mem-pool           c-type      comment   
+------ ---------------------------------------- ----------- ------------------------- ----------- --------- 
+0      conv2d_11_bias                           4/16        weights/weights           const s32             
+1      conv2d_11_output                         40/40       activations/**default**   s8                    
+2      conv2d_11_scratch0                       344/344     activations/**default**   s8                    
+3      conv2d_11_weights                        96/96       weights/weights           const s8              
+4      conv2d_1_bias                            16/64       weights/weights           const s32             
+5      conv2d_1_output                          160/160     activations/**default**   s8                    
+6      conv2d_1_scratch0                        980/980     activations/**default**   s8                    
+7      conv2d_1_weights                         336/336     weights/weights           const s8              
+8      conv2d_6_bias                            8/32        weights/weights           const s32             
+9      conv2d_6_output                          80/80       activations/**default**   s8                    
+10     conv2d_6_scratch0                        1712/1712   activations/**default**   s8                    
+11     conv2d_6_weights                         640/640     weights/weights           const s8              
+12     eltwise_12_output                        40/40       activations/**default**   s8                    
+13     eltwise_13_output                        40/40       activations/**default**   s8                    
+14     eltwise_2_output                         160/160     activations/**default**   s8                    
+15     eltwise_3_output                         160/160     activations/**default**   s8                    
+16     eltwise_7_output                         80/80       activations/**default**   s8                    
+17     eltwise_8_output                         80/80       activations/**default**   s8                    
+18     gemm_16_bias                             4/16        weights/weights           const s32             
+19     gemm_16_output                           4/4         activations/**default**   s8                    
+20     gemm_16_scratch0                         24/48       activations/**default**   s16                   
+21     gemm_16_weights                          16/16       weights/weights           const s8              
+22     nl_17_output                             4/4         activations/**default**   s8          /output   
+23     nl_17_scratch0                           256/1024    activations/**default**   s32                   
+24     pool_15_output                           4/4         activations/**default**   s8                    
+25     sequential_14_1_bn1_1_batchnorm_mul_4D   16/16       weights/weights           const s8              
+26     sequential_14_1_bn1_1_batchnorm_sub_4D   16/16       weights/weights           const s8              
+27     sequential_14_1_bn2_1_batchnorm_mul_4D   8/8         weights/weights           const s8              
+28     sequential_14_1_bn2_1_batchnorm_sub_4D   8/8         weights/weights           const s8              
+29     sequential_14_1_bn3_1_batchnorm_mul_4D   4/4         weights/weights           const s8              
+30     sequential_14_1_bn3_1_batchnorm_sub_4D   4/4         weights/weights           const s8              
+31     serving_default_input_layer_140_output   30/30       activations/**default**   s8          /input    
+------ ---------------------------------------- ----------- ------------------------- ----------- --------- 
+
+C-Layers (12)
+------ ---------------- ---- --------------- ------ ----- ------------------------------------------- ---------------------- 
+c_id   name (*_layer)   id   layer_type      macc   rom   tensors                                     shape (array id)       
+------ ---------------- ---- --------------- ------ ----- ------------------------------------------- ---------------------- 
+0      conv2d_1         1    Conv2D          3376   400   I: serving_default_input_layer_140_output   int8(1x10x3) (31)      
+                                                          S: conv2d_1_scratch0                                               
+                                                          W: conv2d_1_weights                         int8(16x1x7x3) (7)     
+                                                          W: conv2d_1_bias                            int32(16) (4)          
+                                                          O: conv2d_1_output                          int8(1x1x10x16) (5)    
+------ ---------------- ---- --------------- ------ ----- ------------------------------------------- ---------------------- 
+1      eltwise_2        2    Eltwise/mul     160    16    I: conv2d_1_output                          int8(1x1x10x16) (5)    
+                                                          W: sequential_14_1_bn1_1_batchnorm_mul_4D   int8(1x1x16) (25)      
+                                                          O: eltwise_2_output                         int8(1x1x10x16) (14)   
+------ ---------------- ---- --------------- ------ ----- ------------------------------------------- ---------------------- 
+2      eltwise_3        3    Eltwise/add     160    16    I: eltwise_2_output                         int8(1x1x10x16) (14)   
+                                                          W: sequential_14_1_bn1_1_batchnorm_sub_4D   int8(1x1x16) (26)      
+                                                          O: eltwise_3_output                         int8(1x1x10x16) (15)   
+------ ---------------- ---- --------------- ------ ----- ------------------------------------------- ---------------------- 
+3      conv2d_6         6    Conv2D          6408   672   I: eltwise_3_output                         int8(1x1x10x16) (15)   
+                                                          S: conv2d_6_scratch0                                               
+                                                          W: conv2d_6_weights                         int8(8x1x5x16) (11)    
+                                                          W: conv2d_6_bias                            int32(8) (8)           
+                                                          O: conv2d_6_output                          int8(1x1x10x8) (9)     
+------ ---------------- ---- --------------- ------ ----- ------------------------------------------- ---------------------- 
+4      eltwise_7        7    Eltwise/mul     80     8     I: conv2d_6_output                          int8(1x1x10x8) (9)     
+                                                          W: sequential_14_1_bn2_1_batchnorm_mul_4D   int8(1x1x8) (27)       
+                                                          O: eltwise_7_output                         int8(1x1x10x8) (16)    
+------ ---------------- ---- --------------- ------ ----- ------------------------------------------- ---------------------- 
+5      eltwise_8        8    Eltwise/add     80     8     I: eltwise_7_output                         int8(1x1x10x8) (16)    
+                                                          W: sequential_14_1_bn2_1_batchnorm_sub_4D   int8(1x1x8) (28)       
+                                                          O: eltwise_8_output                         int8(1x1x10x8) (17)    
+------ ---------------- ---- --------------- ------ ----- ------------------------------------------- ---------------------- 
+6      conv2d_11        11   Conv2D          964    112   I: eltwise_8_output                         int8(1x1x10x8) (17)    
+                                                          S: conv2d_11_scratch0                                              
+                                                          W: conv2d_11_weights                        int8(4x1x3x8) (3)      
+                                                          W: conv2d_11_bias                           int32(4) (0)           
+                                                          O: conv2d_11_output                         int8(1x1x10x4) (1)     
+------ ---------------- ---- --------------- ------ ----- ------------------------------------------- ---------------------- 
+7      eltwise_12       12   Eltwise/mul     40     4     I: conv2d_11_output                         int8(1x1x10x4) (1)     
+                                                          W: sequential_14_1_bn3_1_batchnorm_mul_4D   int8(1x1x4) (29)       
+                                                          O: eltwise_12_output                        int8(1x1x10x4) (12)    
+------ ---------------- ---- --------------- ------ ----- ------------------------------------------- ---------------------- 
+8      eltwise_13       13   Eltwise/add     40     4     I: eltwise_12_output                        int8(1x1x10x4) (12)    
+                                                          W: sequential_14_1_bn3_1_batchnorm_sub_4D   int8(1x1x4) (30)       
+                                                          O: eltwise_13_output                        int8(1x1x10x4) (13)    
+------ ---------------- ---- --------------- ------ ----- ------------------------------------------- ---------------------- 
+9      pool_15          15   Pool            40     0     I: eltwise_13_output                        int8(1x1x10x4) (13)    
+                                                          O: pool_15_output                           int8(1x1x4) (24)       
+------ ---------------- ---- --------------- ------ ----- ------------------------------------------- ---------------------- 
+10     gemm_16          16   Dense           20     32    I: pool_15_output                           int8(1x1x4) (24)       
+                                                          S: gemm_16_scratch0                                                
+                                                          W: gemm_16_weights                          int8(4x4) (21)         
+                                                          W: gemm_16_bias                             int32(4) (18)          
+                                                          O: gemm_16_output                           int8(1x4) (19)         
+------ ---------------- ---- --------------- ------ ----- ------------------------------------------- ---------------------- 
+11     nl_17            17   Nonlinearity    60     0     I: gemm_16_output                           int8(1x4) (19)         
+                                                          S: nl_17_scratch0                                                  
+                                                          O: nl_17_output                             int8(1x4) (22)         
+------ ---------------- ---- --------------- ------ ----- ------------------------------------------- ---------------------- 
+
+
+
+Number of operations per c-layer
+------- ------ --------------------------- -------- ------------ 
+c_id    m_id   name (type)                      #op         type 
+------- ------ --------------------------- -------- ------------ 
+0       1      conv2d_1 (Conv2D)              3,376   smul_s8_s8 
+1       2      eltwise_2 (Eltwise/mul)          160     op_s8_s8 
+2       3      eltwise_3 (Eltwise/add)          160     op_s8_s8 
+3       6      conv2d_6 (Conv2D)              6,408   smul_s8_s8 
+4       7      eltwise_7 (Eltwise/mul)           80     op_s8_s8 
+5       8      eltwise_8 (Eltwise/add)           80     op_s8_s8 
+6       11     conv2d_11 (Conv2D)               964   smul_s8_s8 
+7       12     eltwise_12 (Eltwise/mul)          40     op_s8_s8 
+8       13     eltwise_13 (Eltwise/add)          40     op_s8_s8 
+9       15     pool_15 (Pool_Avg)                40   smul_s8_s8 
+10      16     gemm_16 (Dense)                   20   smul_s8_s8 
+11      17     nl_17 (Nonlinearity)              60     op_s8_s8 
+------- ------ --------------------------- -------- ------------ 
+total                                        11,428 
+
+Number of operation types
+---------------- -------- ----------- 
+operation type          #           % 
+---------------- -------- ----------- 
+smul_s8_s8         10,808       94.6% 
+op_s8_s8              620        5.4% 
+
+Complexity report (model)
+------ ------------------------------------- ------------------------- ------------------------- ------ 
+m_id   name                                  c_macc                    c_rom                     c_id   
+------ ------------------------------------- ------------------------- ------------------------- ------ 
+1      conv2d_1                              ||||||||          29.5%   |||||||||         31.4%   [0]    
+2      sequential_14_1_bn1_1_batchnorm_mul   |                  1.4%   |                  1.3%   [1]    
+3      sequential_14_1_bn1_1_batchnorm_sub   |                  1.4%   |                  1.3%   [2]    
+6      conv2d_6                              ||||||||||||||||  56.1%   ||||||||||||||||  52.8%   [3]    
+7      sequential_14_1_bn2_1_batchnorm_mul   |                  0.7%   |                  0.6%   [4]    
+8      sequential_14_1_bn2_1_batchnorm_sub   |                  0.7%   |                  0.6%   [5]    
+11     conv2d_11                             |||                8.4%   |||                8.8%   [6]    
+12     sequential_14_1_bn3_1_batchnorm_mul   |                  0.4%   |                  0.3%   [7]    
+13     sequential_14_1_bn3_1_batchnorm_sub   |                  0.4%   |                  0.3%   [8]    
+15     pool_15                               |                  0.4%   |                  0.0%   [9]    
+16     sequential_14_1_output_1_MatMul       |                  0.2%   |                  2.5%   [10]   
+17     nl_17                                 |                  0.5%   |                  0.0%   [11]   
+------ ------------------------------------- ------------------------- ------------------------- ------ 
+macc=11,428 weights=1,272 act=1,952 ram_io=0
+
+
+ 
+ Copied runtime header files (98) to /Users/connormceleney/C3_RepSense/Data Analysis/Model Training/st_ai_output/inc/ai
+ Copied runtime library files (1) to /Users/connormceleney/C3_RepSense/Data Analysis/Model Training/st_ai_output/lib/ai
+
+
+Generated files (5)
+--------------------------------------------------------------------------------------------------- 
+/Users/connormceleney/C3_RepSense/Data Analysis/Model Training/st_ai_output/inc/network_data.h      
+/Users/connormceleney/C3_RepSense/Data Analysis/Model Training/st_ai_output/src/network_data.c      
+/Users/connormceleney/C3_RepSense/Data Analysis/Model Training/st_ai_output/inc/network.h           
+/Users/connormceleney/C3_RepSense/Data Analysis/Model Training/st_ai_output/src/network.c           
+/Users/connormceleney/C3_RepSense/Data Analysis/Model Training/st_ai_output/inc/network_details.h   

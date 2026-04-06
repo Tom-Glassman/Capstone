@@ -169,16 +169,29 @@ void loop()
         last_meta_check = millis();
     }
 
-    // ISPU debug print at ~2 Hz
-    // static uint32_t last_ispu_dbg = 0;
-    // if (millis() - last_ispu_dbg > 500)
-    // {
-    //     IspuOutput raw_ispu = ispu_read_output();
-    //     Serial.printf("[ISPU] tick=%lu ax=%d az=%d | phase=%d rep=%d\n",
-    //         raw_ispu.tick, raw_ispu.accel_x, raw_ispu.accel_z,
-    //         cached_phase, cached_rep_count);
-    //     last_ispu_dbg = millis();
-    // }
+    // ISPU debug print at ~10 Hz
+    static uint32_t last_ispu_dbg = 0;
+    if (millis() - last_ispu_dbg > 100)
+    {
+        IspuOutput raw_ispu = ispu_read_output();
+
+        // Read raw CNN prediction from DOUT_15 (0x10 + 15*2 = 0x2E)
+        i2c_write_reg(0x01, 0x80);
+        uint8_t raw_pred_buf[2];
+        i2c_read_bytes(0x2E, raw_pred_buf, 2);
+        uint8_t raw_pred = raw_pred_buf[0];
+
+        // Read algo_01 call counter from DOUT_07 (0x10 + 7*2 = 0x1E)
+        uint8_t algo1_buf[2];
+        i2c_read_bytes(0x1E, algo1_buf, 2);
+        i2c_write_reg(0x01, 0x00);
+        uint16_t algo1_calls = (uint16_t)(algo1_buf[0] | (algo1_buf[1] << 8));
+
+        Serial.printf("[ISPU] tick=%lu ay=%d az=%d | algo1=%u pred=%d phase=%d rep=%d\n",
+            raw_ispu.tick, raw_ispu.accel_y, raw_ispu.accel_z,
+            algo1_calls, raw_pred, cached_phase, cached_rep_count);
+        last_ispu_dbg = millis();
+    }
 
     // Read and process IMU at full rate
     ImuData raw;

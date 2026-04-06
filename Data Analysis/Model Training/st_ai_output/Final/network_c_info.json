@@ -11,167 +11,13 @@
       },
       "flags": "STAI_FLAG_WEIGHTS|STAI_FLAG_CONST|STAI_FLAG_PREALLOCATED",
       "format": "STAI_FORMAT_S32",
-      "id": 224,
+      "id": 313,
       "intq": {},
       "is_param": true,
       "mpool_id": 1,
-      "name": "conv2d_1_bias_array",
+      "name": "conv2d_11_bias_array",
       "nbits": 32,
-      "offset_start": 168,
-      "qmn": {},
-      "shape": [
-        8
-      ],
-      "shape_map": [
-        "CH"
-      ],
-      "size_bytes": 32
-    },
-    {
-      "alignment": 4,
-      "batch": 0,
-      "channel_first": false,
-      "channel_last": true,
-      "epochs": {
-        "end": 8,
-        "start": 4
-      },
-      "flags": "STAI_FLAG_PREALLOCATED|STAI_FLAG_ACTIVATIONS",
-      "format": "STAI_FORMAT_S8",
-      "id": 195,
-      "intq": {
-        "axis": 2,
-        "offsets": [
-          -128
-        ],
-        "scales": [
-          0.020262492820620537
-        ]
-      },
-      "is_param": false,
-      "mpool_id": 0,
-      "name": "conv2d_1_output_array",
-      "nbits": 8,
-      "offset_start": 868,
-      "qmn": {},
-      "shape": [
-        1,
-        20,
-        8
-      ],
-      "shape_map": [
-        "H",
-        "W",
-        "CH"
-      ],
-      "size_bytes": 160
-    },
-    {
-      "alignment": 4,
-      "batch": 0,
-      "channel_first": false,
-      "channel_last": true,
-      "epochs": {
-        "end": 6,
-        "start": 3
-      },
-      "flags": "STAI_FLAG_PREALLOCATED|STAI_FLAG_ACTIVATIONS|STAI_FLAG_SCRATCHS",
-      "format": "STAI_FORMAT_S8",
-      "id": 242,
-      "intq": {},
-      "is_param": false,
-      "mpool_id": 0,
-      "name": "conv2d_1_scratch0_array",
-      "nbits": 8,
-      "offset_start": 396,
-      "qmn": {},
-      "shape": [
-        1,
-        1,
-        472,
-        1
-      ],
-      "shape_map": [
-        "H",
-        "W",
-        "CH",
-        "CH_IN"
-      ],
-      "size_bytes": 472
-    },
-    {
-      "alignment": 4,
-      "batch": 0,
-      "channel_first": true,
-      "channel_last": false,
-      "epochs": {
-        "end": 1,
-        "start": 0
-      },
-      "flags": "STAI_FLAG_WEIGHTS|STAI_FLAG_CONST|STAI_FLAG_PREALLOCATED",
-      "format": "STAI_FORMAT_S8",
-      "id": 221,
-      "intq": {
-        "axis": 3,
-        "offsets": [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        "scales": [
-          0.002901616971939802,
-          0.0029165823943912983,
-          0.00292038987390697,
-          0.0028747953474521637,
-          0.002964161103591323,
-          0.0027252414729446173,
-          0.0026533235795795918,
-          0.0027752777095884085
-        ]
-      },
-      "is_param": true,
-      "mpool_id": 1,
-      "name": "conv2d_1_weights_array",
-      "nbits": 8,
-      "offset_start": 24,
-      "qmn": {},
-      "shape": [
-        8,
-        1,
-        3,
-        6
-      ],
-      "shape_map": [
-        "CH",
-        "H",
-        "W",
-        "CH_IN"
-      ],
-      "size_bytes": 144
-    },
-    {
-      "alignment": 4,
-      "batch": 0,
-      "channel_first": true,
-      "channel_last": true,
-      "epochs": {
-        "end": 1,
-        "start": 0
-      },
-      "flags": "STAI_FLAG_WEIGHTS|STAI_FLAG_CONST|STAI_FLAG_PREALLOCATED",
-      "format": "STAI_FORMAT_S32",
-      "id": 230,
-      "intq": {},
-      "is_param": true,
-      "mpool_id": 1,
-      "name": "conv2d_6_bias_array",
-      "nbits": 32,
-      "offset_start": 296,
+      "offset_start": 1224,
       "qmn": {},
       "shape": [
         4
@@ -187,30 +33,30 @@
       "channel_first": false,
       "channel_last": true,
       "epochs": {
-        "end": 16,
-        "start": 12
+        "end": 24,
+        "start": 20
       },
       "flags": "STAI_FLAG_PREALLOCATED|STAI_FLAG_ACTIVATIONS",
       "format": "STAI_FORMAT_S8",
-      "id": 201,
+      "id": 274,
       "intq": {
         "axis": 2,
         "offsets": [
           -128
         ],
         "scales": [
-          0.008594165556132793
+          0.036820679903030396
         ]
       },
       "is_param": false,
       "mpool_id": 0,
-      "name": "conv2d_6_output_array",
+      "name": "conv2d_11_output_array",
       "nbits": 8,
-      "offset_start": 276,
+      "offset_start": 0,
       "qmn": {},
       "shape": [
         1,
-        20,
+        10,
         4
       ],
       "shape_map": [
@@ -218,7 +64,7 @@
         "W",
         "CH"
       ],
-      "size_bytes": 80
+      "size_bytes": 40
     },
     {
       "alignment": 4,
@@ -226,18 +72,18 @@
       "channel_first": false,
       "channel_last": true,
       "epochs": {
-        "end": 14,
-        "start": 11
+        "end": 22,
+        "start": 19
       },
       "flags": "STAI_FLAG_PREALLOCATED|STAI_FLAG_ACTIVATIONS|STAI_FLAG_SCRATCHS",
       "format": "STAI_FORMAT_S8",
-      "id": 248,
+      "id": 337,
       "intq": {},
       "is_param": false,
       "mpool_id": 0,
-      "name": "conv2d_6_scratch0_array",
+      "name": "conv2d_11_scratch0_array",
       "nbits": 8,
-      "offset_start": 596,
+      "offset_start": 160,
       "qmn": {},
       "shape": [
         1,
@@ -264,7 +110,7 @@
       },
       "flags": "STAI_FLAG_WEIGHTS|STAI_FLAG_CONST|STAI_FLAG_PREALLOCATED",
       "format": "STAI_FORMAT_S8",
-      "id": 227,
+      "id": 310,
       "intq": {
         "axis": 3,
         "offsets": [
@@ -274,17 +120,17 @@
           0
         ],
         "scales": [
-          0.0031734080985188484,
-          0.00273591885343194,
-          0.0030281103681772947,
-          0.0031713361386209726
+          0.005113648716360331,
+          0.006118771620094776,
+          0.005748637951910496,
+          0.004231295082718134
         ]
       },
       "is_param": true,
       "mpool_id": 1,
-      "name": "conv2d_6_weights_array",
+      "name": "conv2d_11_weights_array",
       "nbits": 8,
-      "offset_start": 200,
+      "offset_start": 1128,
       "qmn": {},
       "shape": [
         4,
@@ -303,6 +149,408 @@
     {
       "alignment": 4,
       "batch": 0,
+      "channel_first": true,
+      "channel_last": true,
+      "epochs": {
+        "end": 1,
+        "start": 0
+      },
+      "flags": "STAI_FLAG_WEIGHTS|STAI_FLAG_CONST|STAI_FLAG_PREALLOCATED",
+      "format": "STAI_FORMAT_S32",
+      "id": 301,
+      "intq": {},
+      "is_param": true,
+      "mpool_id": 1,
+      "name": "conv2d_1_bias_array",
+      "nbits": 32,
+      "offset_start": 392,
+      "qmn": {},
+      "shape": [
+        16
+      ],
+      "shape_map": [
+        "CH"
+      ],
+      "size_bytes": 64
+    },
+    {
+      "alignment": 4,
+      "batch": 0,
+      "channel_first": false,
+      "channel_last": true,
+      "epochs": {
+        "end": 8,
+        "start": 4
+      },
+      "flags": "STAI_FLAG_PREALLOCATED|STAI_FLAG_ACTIVATIONS",
+      "format": "STAI_FORMAT_S8",
+      "id": 262,
+      "intq": {
+        "axis": 2,
+        "offsets": [
+          -128
+        ],
+        "scales": [
+          0.10859942436218262
+        ]
+      },
+      "is_param": false,
+      "mpool_id": 0,
+      "name": "conv2d_1_output_array",
+      "nbits": 8,
+      "offset_start": 0,
+      "qmn": {},
+      "shape": [
+        1,
+        10,
+        16
+      ],
+      "shape_map": [
+        "H",
+        "W",
+        "CH"
+      ],
+      "size_bytes": 160
+    },
+    {
+      "alignment": 4,
+      "batch": 0,
+      "channel_first": false,
+      "channel_last": true,
+      "epochs": {
+        "end": 6,
+        "start": 3
+      },
+      "flags": "STAI_FLAG_PREALLOCATED|STAI_FLAG_ACTIVATIONS|STAI_FLAG_SCRATCHS",
+      "format": "STAI_FORMAT_S8",
+      "id": 325,
+      "intq": {},
+      "is_param": false,
+      "mpool_id": 0,
+      "name": "conv2d_1_scratch0_array",
+      "nbits": 8,
+      "offset_start": 160,
+      "qmn": {},
+      "shape": [
+        1,
+        1,
+        980,
+        1
+      ],
+      "shape_map": [
+        "H",
+        "W",
+        "CH",
+        "CH_IN"
+      ],
+      "size_bytes": 980
+    },
+    {
+      "alignment": 4,
+      "batch": 0,
+      "channel_first": true,
+      "channel_last": false,
+      "epochs": {
+        "end": 1,
+        "start": 0
+      },
+      "flags": "STAI_FLAG_WEIGHTS|STAI_FLAG_CONST|STAI_FLAG_PREALLOCATED",
+      "format": "STAI_FORMAT_S8",
+      "id": 298,
+      "intq": {
+        "axis": 3,
+        "offsets": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "scales": [
+          0.002027695532888174,
+          0.0028974178712815046,
+          0.00158561987336725,
+          0.0018591767875477672,
+          0.0035621284041553736,
+          0.0018571492983028293,
+          0.002496731700375676,
+          0.00199878285638988,
+          0.0030814362689852715,
+          0.0019764096941798925,
+          0.0018126454669982195,
+          0.004672911949455738,
+          0.0030754355248063803,
+          0.0020760810002684593,
+          0.0029043168760836124,
+          0.0027341514360159636
+        ]
+      },
+      "is_param": true,
+      "mpool_id": 1,
+      "name": "conv2d_1_weights_array",
+      "nbits": 8,
+      "offset_start": 56,
+      "qmn": {},
+      "shape": [
+        16,
+        1,
+        7,
+        3
+      ],
+      "shape_map": [
+        "CH",
+        "H",
+        "W",
+        "CH_IN"
+      ],
+      "size_bytes": 336
+    },
+    {
+      "alignment": 4,
+      "batch": 0,
+      "channel_first": true,
+      "channel_last": true,
+      "epochs": {
+        "end": 1,
+        "start": 0
+      },
+      "flags": "STAI_FLAG_WEIGHTS|STAI_FLAG_CONST|STAI_FLAG_PREALLOCATED",
+      "format": "STAI_FORMAT_S32",
+      "id": 307,
+      "intq": {},
+      "is_param": true,
+      "mpool_id": 1,
+      "name": "conv2d_6_bias_array",
+      "nbits": 32,
+      "offset_start": 1096,
+      "qmn": {},
+      "shape": [
+        8
+      ],
+      "shape_map": [
+        "CH"
+      ],
+      "size_bytes": 32
+    },
+    {
+      "alignment": 4,
+      "batch": 0,
+      "channel_first": false,
+      "channel_last": true,
+      "epochs": {
+        "end": 16,
+        "start": 12
+      },
+      "flags": "STAI_FLAG_PREALLOCATED|STAI_FLAG_ACTIVATIONS",
+      "format": "STAI_FORMAT_S8",
+      "id": 268,
+      "intq": {
+        "axis": 2,
+        "offsets": [
+          -128
+        ],
+        "scales": [
+          0.13589666783809662
+        ]
+      },
+      "is_param": false,
+      "mpool_id": 0,
+      "name": "conv2d_6_output_array",
+      "nbits": 8,
+      "offset_start": 1872,
+      "qmn": {},
+      "shape": [
+        1,
+        10,
+        8
+      ],
+      "shape_map": [
+        "H",
+        "W",
+        "CH"
+      ],
+      "size_bytes": 80
+    },
+    {
+      "alignment": 4,
+      "batch": 0,
+      "channel_first": false,
+      "channel_last": true,
+      "epochs": {
+        "end": 14,
+        "start": 11
+      },
+      "flags": "STAI_FLAG_PREALLOCATED|STAI_FLAG_ACTIVATIONS|STAI_FLAG_SCRATCHS",
+      "format": "STAI_FORMAT_S8",
+      "id": 331,
+      "intq": {},
+      "is_param": false,
+      "mpool_id": 0,
+      "name": "conv2d_6_scratch0_array",
+      "nbits": 8,
+      "offset_start": 160,
+      "qmn": {},
+      "shape": [
+        1,
+        1,
+        1712,
+        1
+      ],
+      "shape_map": [
+        "H",
+        "W",
+        "CH",
+        "CH_IN"
+      ],
+      "size_bytes": 1712
+    },
+    {
+      "alignment": 4,
+      "batch": 0,
+      "channel_first": true,
+      "channel_last": false,
+      "epochs": {
+        "end": 1,
+        "start": 0
+      },
+      "flags": "STAI_FLAG_WEIGHTS|STAI_FLAG_CONST|STAI_FLAG_PREALLOCATED",
+      "format": "STAI_FORMAT_S8",
+      "id": 304,
+      "intq": {
+        "axis": 3,
+        "offsets": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "scales": [
+          0.0049880254082381725,
+          0.004790642764419317,
+          0.002976339543238282,
+          0.0037304561119526625,
+          0.0033194618299603462,
+          0.003994558472186327,
+          0.004065734334290028,
+          0.00390188698656857
+        ]
+      },
+      "is_param": true,
+      "mpool_id": 1,
+      "name": "conv2d_6_weights_array",
+      "nbits": 8,
+      "offset_start": 456,
+      "qmn": {},
+      "shape": [
+        8,
+        1,
+        5,
+        16
+      ],
+      "shape_map": [
+        "CH",
+        "H",
+        "W",
+        "CH_IN"
+      ],
+      "size_bytes": 640
+    },
+    {
+      "alignment": 4,
+      "batch": 0,
+      "channel_first": false,
+      "channel_last": true,
+      "epochs": {
+        "end": 26,
+        "start": 23
+      },
+      "flags": "STAI_FLAG_PREALLOCATED|STAI_FLAG_ACTIVATIONS",
+      "format": "STAI_FORMAT_S8",
+      "id": 276,
+      "intq": {
+        "axis": 2,
+        "offsets": [
+          -92
+        ],
+        "scales": [
+          0.04283909127116203
+        ]
+      },
+      "is_param": false,
+      "mpool_id": 0,
+      "name": "eltwise_12_output_array",
+      "nbits": 8,
+      "offset_start": 40,
+      "qmn": {},
+      "shape": [
+        1,
+        10,
+        4
+      ],
+      "shape_map": [
+        "H",
+        "W",
+        "CH"
+      ],
+      "size_bytes": 40
+    },
+    {
+      "alignment": 4,
+      "batch": 0,
+      "channel_first": false,
+      "channel_last": true,
+      "epochs": {
+        "end": 28,
+        "start": 25
+      },
+      "flags": "STAI_FLAG_PREALLOCATED|STAI_FLAG_ACTIVATIONS",
+      "format": "STAI_FORMAT_S8",
+      "id": 278,
+      "intq": {
+        "axis": 2,
+        "offsets": [
+          -86
+        ],
+        "scales": [
+          0.036820679903030396
+        ]
+      },
+      "is_param": false,
+      "mpool_id": 0,
+      "name": "eltwise_13_output_array",
+      "nbits": 8,
+      "offset_start": 0,
+      "qmn": {},
+      "shape": [
+        1,
+        10,
+        4
+      ],
+      "shape_map": [
+        "H",
+        "W",
+        "CH"
+      ],
+      "size_bytes": 40
+    },
+    {
+      "alignment": 4,
+      "batch": 0,
       "channel_first": false,
       "channel_last": true,
       "epochs": {
@@ -311,26 +559,26 @@
       },
       "flags": "STAI_FLAG_PREALLOCATED|STAI_FLAG_ACTIVATIONS",
       "format": "STAI_FORMAT_S8",
-      "id": 197,
+      "id": 264,
       "intq": {
         "axis": 2,
         "offsets": [
-          -127
+          -122
         ],
         "scales": [
-          0.02034870721399784
+          0.11120284348726273
         ]
       },
       "is_param": false,
       "mpool_id": 0,
       "name": "eltwise_2_output_array",
       "nbits": 8,
-      "offset_start": 276,
+      "offset_start": 160,
       "qmn": {},
       "shape": [
         1,
-        20,
-        8
+        10,
+        16
       ],
       "shape_map": [
         "H",
@@ -350,26 +598,26 @@
       },
       "flags": "STAI_FLAG_PREALLOCATED|STAI_FLAG_ACTIVATIONS",
       "format": "STAI_FORMAT_S8",
-      "id": 199,
+      "id": 266,
       "intq": {
         "axis": 2,
         "offsets": [
-          -127
+          -122
         ],
         "scales": [
-          0.020273670554161072
+          0.110781230032444
         ]
       },
       "is_param": false,
       "mpool_id": 0,
       "name": "eltwise_3_output_array",
       "nbits": 8,
-      "offset_start": 436,
+      "offset_start": 0,
       "qmn": {},
       "shape": [
         1,
-        20,
-        8
+        10,
+        16
       ],
       "shape_map": [
         "H",
@@ -389,26 +637,26 @@
       },
       "flags": "STAI_FLAG_PREALLOCATED|STAI_FLAG_ACTIVATIONS",
       "format": "STAI_FORMAT_S8",
-      "id": 203,
+      "id": 270,
       "intq": {
         "axis": 2,
         "offsets": [
-          -124
+          -113
         ],
         "scales": [
-          0.008744757622480392
+          0.06473769247531891
         ]
       },
       "is_param": false,
       "mpool_id": 0,
       "name": "eltwise_7_output_array",
       "nbits": 8,
-      "offset_start": 356,
+      "offset_start": 0,
       "qmn": {},
       "shape": [
         1,
-        20,
-        4
+        10,
+        8
       ],
       "shape_map": [
         "H",
@@ -423,31 +671,31 @@
       "channel_first": false,
       "channel_last": true,
       "epochs": {
-        "end": 20,
+        "end": 21,
         "start": 17
       },
       "flags": "STAI_FLAG_PREALLOCATED|STAI_FLAG_ACTIVATIONS",
       "format": "STAI_FORMAT_S8",
-      "id": 205,
+      "id": 272,
       "intq": {
         "axis": 2,
         "offsets": [
-          -124
+          -113
         ],
         "scales": [
-          0.008620545268058777
+          0.06360796093940735
         ]
       },
       "is_param": false,
       "mpool_id": 0,
       "name": "eltwise_8_output_array",
       "nbits": 8,
-      "offset_start": 276,
+      "offset_start": 80,
       "qmn": {},
       "shape": [
         1,
-        20,
-        4
+        10,
+        8
       ],
       "shape_map": [
         "H",
@@ -467,13 +715,13 @@
       },
       "flags": "STAI_FLAG_WEIGHTS|STAI_FLAG_CONST|STAI_FLAG_PREALLOCATED",
       "format": "STAI_FORMAT_S32",
-      "id": 236,
+      "id": 319,
       "intq": {},
       "is_param": true,
       "mpool_id": 1,
-      "name": "gemm_11_bias_array",
+      "name": "gemm_16_bias_array",
       "nbits": 32,
-      "offset_start": 328,
+      "offset_start": 1256,
       "qmn": {},
       "shape": [
         4
@@ -489,26 +737,26 @@
       "channel_first": true,
       "channel_last": true,
       "epochs": {
-        "end": 27,
-        "start": 22
+        "end": 35,
+        "start": 30
       },
       "flags": "STAI_FLAG_PREALLOCATED|STAI_FLAG_ACTIVATIONS",
       "format": "STAI_FORMAT_S8",
-      "id": 209,
+      "id": 282,
       "intq": {
         "axis": 0,
         "offsets": [
-          34
+          15
         ],
         "scales": [
-          0.004122084006667137
+          0.03883180767297745
         ]
       },
       "is_param": false,
       "mpool_id": 0,
-      "name": "gemm_11_output_array",
+      "name": "gemm_16_output_array",
       "nbits": 8,
-      "offset_start": 1024,
+      "offset_start": 0,
       "qmn": {},
       "shape": [
         4
@@ -524,18 +772,18 @@
       "channel_first": false,
       "channel_last": true,
       "epochs": {
-        "end": 24,
-        "start": 21
+        "end": 32,
+        "start": 29
       },
       "flags": "STAI_FLAG_PREALLOCATED|STAI_FLAG_ACTIVATIONS|STAI_FLAG_SCRATCHS",
       "format": "STAI_FORMAT_S16",
-      "id": 254,
+      "id": 343,
       "intq": {},
       "is_param": false,
       "mpool_id": 0,
-      "name": "gemm_11_scratch0_array",
+      "name": "gemm_16_scratch0_array",
       "nbits": 16,
-      "offset_start": 276,
+      "offset_start": 44,
       "qmn": {},
       "shape": [
         1,
@@ -562,7 +810,7 @@
       },
       "flags": "STAI_FLAG_WEIGHTS|STAI_FLAG_CONST|STAI_FLAG_PREALLOCATED",
       "format": "STAI_FORMAT_S8",
-      "id": 233,
+      "id": 316,
       "intq": {
         "axis": 1,
         "offsets": [
@@ -572,17 +820,17 @@
           0
         ],
         "scales": [
-          0.006392749957740307,
-          0.005939737893640995,
-          0.0058112358674407005,
-          0.005665221717208624
+          0.008287693373858929,
+          0.006843077950179577,
+          0.0061135548166930676,
+          0.007478784769773483
         ]
       },
       "is_param": true,
       "mpool_id": 1,
-      "name": "gemm_11_weights_array",
+      "name": "gemm_16_weights_array",
       "nbits": 8,
-      "offset_start": 312,
+      "offset_start": 1240,
       "qmn": {},
       "shape": [
         4,
@@ -600,12 +848,12 @@
       "channel_first": true,
       "channel_last": true,
       "epochs": {
-        "end": 29,
-        "start": 26
+        "end": 37,
+        "start": 34
       },
       "flags": "STAI_FLAG_OUTPUTS|STAI_FLAG_PREALLOCATED|STAI_FLAG_ACTIVATIONS",
       "format": "STAI_FORMAT_S8",
-      "id": 211,
+      "id": 284,
       "intq": {
         "axis": 0,
         "offsets": [
@@ -617,9 +865,9 @@
       },
       "is_param": false,
       "mpool_id": 0,
-      "name": "nl_12_output_array",
+      "name": "nl_17_output_array",
       "nbits": 8,
-      "offset_start": 1024,
+      "offset_start": 1028,
       "qmn": {},
       "shape": [
         4
@@ -635,18 +883,18 @@
       "channel_first": false,
       "channel_last": true,
       "epochs": {
-        "end": 28,
-        "start": 25
+        "end": 36,
+        "start": 33
       },
       "flags": "STAI_FLAG_PREALLOCATED|STAI_FLAG_ACTIVATIONS|STAI_FLAG_SCRATCHS",
       "format": "STAI_FORMAT_S32",
-      "id": 260,
+      "id": 349,
       "intq": {},
       "is_param": false,
       "mpool_id": 0,
-      "name": "nl_12_scratch0_array",
+      "name": "nl_17_scratch0_array",
       "nbits": 32,
-      "offset_start": 0,
+      "offset_start": 4,
       "qmn": {},
       "shape": [
         1,
@@ -668,26 +916,26 @@
       "channel_first": false,
       "channel_last": true,
       "epochs": {
-        "end": 23,
-        "start": 19
+        "end": 31,
+        "start": 27
       },
       "flags": "STAI_FLAG_PREALLOCATED|STAI_FLAG_ACTIVATIONS",
       "format": "STAI_FORMAT_S8",
-      "id": 207,
+      "id": 280,
       "intq": {
         "axis": 1,
         "offsets": [
-          -118
+          -46
         ],
         "scales": [
-          0.003690155688673258
+          0.01861937716603279
         ]
       },
       "is_param": false,
       "mpool_id": 0,
-      "name": "pool_10_output_array",
+      "name": "pool_15_output_array",
       "nbits": 8,
-      "offset_start": 356,
+      "offset_start": 40,
       "qmn": {},
       "shape": [
         1,
@@ -710,33 +958,33 @@
       },
       "flags": "STAI_FLAG_WEIGHTS|STAI_FLAG_CONST|STAI_FLAG_PREALLOCATED",
       "format": "STAI_FORMAT_S8",
-      "id": 213,
+      "id": 286,
       "intq": {
         "axis": 2,
         "offsets": [
           -128
         ],
         "scales": [
-          0.004042905755341053
+          0.03480711951851845
         ]
       },
       "is_param": true,
       "mpool_id": 1,
-      "name": "sequential_1_bn1_1_batchnorm_mul_4D_array",
+      "name": "sequential_14_1_bn1_1_batchnorm_mul_4D_array",
       "nbits": 8,
       "offset_start": 0,
       "qmn": {},
       "shape": [
         1,
         1,
-        8
+        16
       ],
       "shape_map": [
         "H",
         "W",
         "CH"
       ],
-      "size_bytes": 8
+      "size_bytes": 16
     },
     {
       "alignment": 4,
@@ -749,21 +997,60 @@
       },
       "flags": "STAI_FLAG_WEIGHTS|STAI_FLAG_CONST|STAI_FLAG_PREALLOCATED",
       "format": "STAI_FORMAT_S8",
-      "id": 215,
+      "id": 288,
       "intq": {
         "axis": 2,
         "offsets": [
           127
         ],
         "scales": [
-          8.62155866343528e-05
+          0.002603419590741396
         ]
       },
       "is_param": true,
       "mpool_id": 1,
-      "name": "sequential_1_bn1_1_batchnorm_sub_4D_array",
+      "name": "sequential_14_1_bn1_1_batchnorm_sub_4D_array",
       "nbits": 8,
-      "offset_start": 8,
+      "offset_start": 16,
+      "qmn": {},
+      "shape": [
+        1,
+        1,
+        16
+      ],
+      "shape_map": [
+        "H",
+        "W",
+        "CH"
+      ],
+      "size_bytes": 16
+    },
+    {
+      "alignment": 4,
+      "batch": 0,
+      "channel_first": false,
+      "channel_last": true,
+      "epochs": {
+        "end": 1,
+        "start": 0
+      },
+      "flags": "STAI_FLAG_WEIGHTS|STAI_FLAG_CONST|STAI_FLAG_PREALLOCATED",
+      "format": "STAI_FORMAT_S8",
+      "id": 290,
+      "intq": {
+        "axis": 2,
+        "offsets": [
+          -128
+        ],
+        "scales": [
+          0.009986678138375282
+        ]
+      },
+      "is_param": true,
+      "mpool_id": 1,
+      "name": "sequential_14_1_bn2_1_batchnorm_mul_4D_array",
+      "nbits": 8,
+      "offset_start": 32,
       "qmn": {},
       "shape": [
         1,
@@ -788,21 +1075,60 @@
       },
       "flags": "STAI_FLAG_WEIGHTS|STAI_FLAG_CONST|STAI_FLAG_PREALLOCATED",
       "format": "STAI_FORMAT_S8",
-      "id": 217,
+      "id": 292,
+      "intq": {
+        "axis": 2,
+        "offsets": [
+          127
+        ],
+        "scales": [
+          0.003769457573071122
+        ]
+      },
+      "is_param": true,
+      "mpool_id": 1,
+      "name": "sequential_14_1_bn2_1_batchnorm_sub_4D_array",
+      "nbits": 8,
+      "offset_start": 40,
+      "qmn": {},
+      "shape": [
+        1,
+        1,
+        8
+      ],
+      "shape_map": [
+        "H",
+        "W",
+        "CH"
+      ],
+      "size_bytes": 8
+    },
+    {
+      "alignment": 4,
+      "batch": 0,
+      "channel_first": false,
+      "channel_last": true,
+      "epochs": {
+        "end": 1,
+        "start": 0
+      },
+      "flags": "STAI_FLAG_WEIGHTS|STAI_FLAG_CONST|STAI_FLAG_PREALLOCATED",
+      "format": "STAI_FORMAT_S8",
+      "id": 294,
       "intq": {
         "axis": 2,
         "offsets": [
           -128
         ],
         "scales": [
-          0.00399752939119935
+          0.019117731600999832
         ]
       },
       "is_param": true,
       "mpool_id": 1,
-      "name": "sequential_1_bn2_1_batchnorm_mul_4D_array",
+      "name": "sequential_14_1_bn3_1_batchnorm_mul_4D_array",
       "nbits": 8,
-      "offset_start": 16,
+      "offset_start": 48,
       "qmn": {},
       "shape": [
         1,
@@ -827,21 +1153,21 @@
       },
       "flags": "STAI_FLAG_WEIGHTS|STAI_FLAG_CONST|STAI_FLAG_PREALLOCATED",
       "format": "STAI_FORMAT_S8",
-      "id": 219,
+      "id": 296,
       "intq": {
         "axis": 2,
         "offsets": [
           127
         ],
         "scales": [
-          0.00015059227007441223
+          0.006018410436809063
         ]
       },
       "is_param": true,
       "mpool_id": 1,
-      "name": "sequential_1_bn2_1_batchnorm_sub_4D_array",
+      "name": "sequential_14_1_bn3_1_batchnorm_sub_4D_array",
       "nbits": 8,
-      "offset_start": 20,
+      "offset_start": 52,
       "qmn": {},
       "shape": [
         1,
@@ -866,76 +1192,76 @@
       },
       "flags": "STAI_FLAG_INPUTS|STAI_FLAG_PREALLOCATED|STAI_FLAG_ACTIVATIONS",
       "format": "STAI_FORMAT_S8",
-      "id": 193,
+      "id": 260,
       "intq": {
         "axis": 1,
         "offsets": [
-          16
+          -1
         ],
         "scales": [
-          0.0684676542878151
+          0.09871260821819305
         ]
       },
       "is_param": false,
       "mpool_id": 0,
-      "name": "serving_default_input_layer0_output_array",
+      "name": "serving_default_input_layer_140_output_array",
       "nbits": 8,
-      "offset_start": 276,
+      "offset_start": 1140,
       "qmn": {},
       "shape": [
-        20,
-        6
+        10,
+        3
       ],
       "shape_map": [
         "H",
         "CH"
       ],
-      "size_bytes": 120
+      "size_bytes": 30
     }
   ],
   "environment": {
     "generated_model": {
-      "generated_time": "2026-04-02T16:56:43-0400",
+      "generated_time": "2026-04-05T22:11:26-0400",
       "model_files": [
         {
           "name": "network_data.h",
-          "signature": "0x3e6dbb547e1c50c48b20fbca4c1be021"
+          "signature": "0x5c752d18410c36f36c97030cd538c32d"
         },
         {
           "name": "network_data.c",
-          "signature": "0xc1d913dc49793e672c87d82e96ebaddc"
+          "signature": "0x19e160cd0aeb59bdd848ea8c03c6a34c"
         },
         {
           "name": "network.h",
-          "signature": "0x8b1b17f33cea6a2d4850edb6615bcc7f"
+          "signature": "0x16d14bad72ef494cdfd1ea7126e9bdb0"
         },
         {
           "name": "network.c",
-          "signature": "0x28324c841c95b656277359f962e8ffae"
+          "signature": "0x741c123c9f0c03c0157abd84a04799fa"
         },
         {
           "name": "network_details.h",
-          "signature": "0xa923dfdec083fe34f2352695cfb78638"
+          "signature": "0xaf0c531f351e8378a0266c5668d9ae62"
         }
       ],
       "name": "network"
     },
-    "network_signature": "0x32aeb17407f48bba",
+    "network_signature": "0x30e335266d065d47",
     "test_name": "",
     "tools": [
       {
-        "arguments": "analyze -m firmware export/2026-04-02_13-44-05/bench_cnn_int8.tflite --target ispu --device ism330is",
+        "arguments": "generate --model firmware export/combined/bench_cnn_int8.tflite --target ispu --device ism330is",
         "environment": [],
         "input_model": {
           "model_files": [
             {
               "name": "bench_cnn_int8.tflite",
-              "signature": "0x468b5b4daa55d0cc34515c08593de0ef"
+              "signature": "0x3b99f85d54c25dae4a7c437a28a6531f"
             }
           ],
-          "n_params": 296,
+          "n_params": 1176,
           "name": "bench_cnn_int8",
-          "size": 344,
+          "size": 1272,
           "type": "tflite"
         },
         "name": "ST.EdgeAI.Core",
@@ -947,83 +1273,13 @@
     {
       "edges": [
         {
-          "buffer": 195,
-          "edge_kind": "EDGE_MEMORY",
-          "end": {
-            "node_id": 16,
-            "port": 0
-          },
-          "id": 0,
-          "name": "n15-p0_n16-p0",
-          "start": {
-            "node_id": 15,
-            "port": 0
-          }
-        },
-        {
-          "buffer": 197,
-          "edge_kind": "EDGE_MEMORY",
-          "end": {
-            "node_id": 17,
-            "port": 0
-          },
-          "id": 1,
-          "name": "n16-p0_n17-p0",
-          "start": {
-            "node_id": 16,
-            "port": 0
-          }
-        },
-        {
-          "buffer": 199,
-          "edge_kind": "EDGE_MEMORY",
-          "end": {
-            "node_id": 18,
-            "port": 0
-          },
-          "id": 2,
-          "name": "n17-p0_n18-p0",
-          "start": {
-            "node_id": 17,
-            "port": 0
-          }
-        },
-        {
-          "buffer": 201,
-          "edge_kind": "EDGE_MEMORY",
-          "end": {
-            "node_id": 19,
-            "port": 0
-          },
-          "id": 3,
-          "name": "n18-p0_n19-p0",
-          "start": {
-            "node_id": 18,
-            "port": 0
-          }
-        },
-        {
-          "buffer": 203,
-          "edge_kind": "EDGE_MEMORY",
-          "end": {
-            "node_id": 20,
-            "port": 0
-          },
-          "id": 4,
-          "name": "n19-p0_n20-p0",
-          "start": {
-            "node_id": 19,
-            "port": 0
-          }
-        },
-        {
-          "buffer": 205,
+          "buffer": 262,
           "edge_kind": "EDGE_MEMORY",
           "end": {
             "node_id": 21,
             "port": 0
           },
-          "id": 5,
+          "id": 0,
           "name": "n20-p0_n21-p0",
           "start": {
             "node_id": 20,
@@ -1031,13 +1287,13 @@
           }
         },
         {
-          "buffer": 207,
+          "buffer": 264,
           "edge_kind": "EDGE_MEMORY",
           "end": {
             "node_id": 22,
             "port": 0
           },
-          "id": 6,
+          "id": 1,
           "name": "n21-p0_n22-p0",
           "start": {
             "node_id": 21,
@@ -1045,57 +1301,169 @@
           }
         },
         {
-          "buffer": 209,
+          "buffer": 266,
           "edge_kind": "EDGE_MEMORY",
           "end": {
             "node_id": 23,
             "port": 0
           },
-          "id": 7,
+          "id": 2,
           "name": "n22-p0_n23-p0",
           "start": {
             "node_id": 22,
+            "port": 0
+          }
+        },
+        {
+          "buffer": 268,
+          "edge_kind": "EDGE_MEMORY",
+          "end": {
+            "node_id": 24,
+            "port": 0
+          },
+          "id": 3,
+          "name": "n23-p0_n24-p0",
+          "start": {
+            "node_id": 23,
+            "port": 0
+          }
+        },
+        {
+          "buffer": 270,
+          "edge_kind": "EDGE_MEMORY",
+          "end": {
+            "node_id": 25,
+            "port": 0
+          },
+          "id": 4,
+          "name": "n24-p0_n25-p0",
+          "start": {
+            "node_id": 24,
+            "port": 0
+          }
+        },
+        {
+          "buffer": 272,
+          "edge_kind": "EDGE_MEMORY",
+          "end": {
+            "node_id": 26,
+            "port": 0
+          },
+          "id": 5,
+          "name": "n25-p0_n26-p0",
+          "start": {
+            "node_id": 25,
+            "port": 0
+          }
+        },
+        {
+          "buffer": 274,
+          "edge_kind": "EDGE_MEMORY",
+          "end": {
+            "node_id": 27,
+            "port": 0
+          },
+          "id": 6,
+          "name": "n26-p0_n27-p0",
+          "start": {
+            "node_id": 26,
+            "port": 0
+          }
+        },
+        {
+          "buffer": 276,
+          "edge_kind": "EDGE_MEMORY",
+          "end": {
+            "node_id": 28,
+            "port": 0
+          },
+          "id": 7,
+          "name": "n27-p0_n28-p0",
+          "start": {
+            "node_id": 27,
+            "port": 0
+          }
+        },
+        {
+          "buffer": 278,
+          "edge_kind": "EDGE_MEMORY",
+          "end": {
+            "node_id": 29,
+            "port": 0
+          },
+          "id": 8,
+          "name": "n28-p0_n29-p0",
+          "start": {
+            "node_id": 28,
+            "port": 0
+          }
+        },
+        {
+          "buffer": 280,
+          "edge_kind": "EDGE_MEMORY",
+          "end": {
+            "node_id": 30,
+            "port": 0
+          },
+          "id": 9,
+          "name": "n29-p0_n30-p0",
+          "start": {
+            "node_id": 29,
+            "port": 0
+          }
+        },
+        {
+          "buffer": 282,
+          "edge_kind": "EDGE_MEMORY",
+          "end": {
+            "node_id": 31,
+            "port": 0
+          },
+          "id": 10,
+          "name": "n30-p0_n31-p0",
+          "start": {
+            "node_id": 30,
             "port": 0
           }
         }
       ],
       "id": 0,
       "inputs": [
-        193
+        260
       ],
       "name": "bench_cnn_int8",
       "nodes": [
         {
           "attributes": {
             "dilation": "{H: 1, W: 1}",
-            "filter_size": "(1, 3)",
+            "filter_size": "(1, 7)",
             "groups": "1",
             "is_depthwise": "False",
             "is_grouped_conv": "False",
-            "num_filters": "8",
+            "num_filters": "16",
             "out_ch_format": "AI_LAYER_FORMAT_CHANNEL_LAST_VALID",
-            "pad": "{H: (0, 0), W: (1, 1)}",
+            "pad": "{H: (0, 0), W: (3, 3)}",
             "stride": "(1, 1)",
             "use_bias": "True",
             "use_deep_kernels": "False"
           },
-          "id": 15,
+          "id": 20,
           "inputs": [
-            193,
-            221,
-            224
+            260,
+            298,
+            301
           ],
-          "macc": 2888,
+          "macc": 3376,
           "mapping": "NODE_SW",
           "name": "conv2d_1",
           "original_nodes": [
             "1"
           ],
           "outputs": [
-            195
+            262
           ],
           "scratchs": [
-            242
+            325
           ],
           "subgraph_nodes": [],
           "sw_functions": [
@@ -1107,10 +1475,10 @@
           "attributes": {
             "operation": "mul"
           },
-          "id": 16,
+          "id": 21,
           "inputs": [
-            195,
-            213
+            262,
+            286
           ],
           "macc": 160,
           "mapping": "NODE_SW",
@@ -1119,7 +1487,7 @@
             "2"
           ],
           "outputs": [
-            197
+            264
           ],
           "scratchs": [],
           "subgraph_nodes": [],
@@ -1132,10 +1500,10 @@
           "attributes": {
             "operation": "add"
           },
-          "id": 17,
+          "id": 22,
           "inputs": [
-            197,
-            215
+            264,
+            288
           ],
           "macc": 160,
           "mapping": "NODE_SW",
@@ -1144,12 +1512,100 @@
             "3"
           ],
           "outputs": [
-            199
+            266
           ],
           "scratchs": [],
           "subgraph_nodes": [],
           "sw_functions": [
             "forward_lite_eltwise_integer_INT8_eltwise_3"
+          ],
+          "type": "Eltwise"
+        },
+        {
+          "attributes": {
+            "dilation": "{H: 1, W: 1}",
+            "filter_size": "(1, 5)",
+            "groups": "1",
+            "is_depthwise": "False",
+            "is_grouped_conv": "False",
+            "num_filters": "8",
+            "out_ch_format": "AI_LAYER_FORMAT_CHANNEL_LAST_VALID",
+            "pad": "{H: (0, 0), W: (2, 2)}",
+            "stride": "(1, 1)",
+            "use_bias": "True",
+            "use_deep_kernels": "False"
+          },
+          "id": 23,
+          "inputs": [
+            266,
+            304,
+            307
+          ],
+          "macc": 6408,
+          "mapping": "NODE_SW",
+          "name": "conv2d_6",
+          "original_nodes": [
+            "6"
+          ],
+          "outputs": [
+            268
+          ],
+          "scratchs": [
+            331
+          ],
+          "subgraph_nodes": [],
+          "sw_functions": [
+            "forward_lite_conv2d_sssa8_ch"
+          ],
+          "type": "Conv2D"
+        },
+        {
+          "attributes": {
+            "operation": "mul"
+          },
+          "id": 24,
+          "inputs": [
+            268,
+            290
+          ],
+          "macc": 80,
+          "mapping": "NODE_SW",
+          "name": "eltwise_7",
+          "original_nodes": [
+            "7"
+          ],
+          "outputs": [
+            270
+          ],
+          "scratchs": [],
+          "subgraph_nodes": [],
+          "sw_functions": [
+            "forward_lite_eltwise_integer_INT8_eltwise_7"
+          ],
+          "type": "Eltwise"
+        },
+        {
+          "attributes": {
+            "operation": "add"
+          },
+          "id": 25,
+          "inputs": [
+            270,
+            292
+          ],
+          "macc": 80,
+          "mapping": "NODE_SW",
+          "name": "eltwise_8",
+          "original_nodes": [
+            "8"
+          ],
+          "outputs": [
+            272
+          ],
+          "scratchs": [],
+          "subgraph_nodes": [],
+          "sw_functions": [
+            "forward_lite_eltwise_integer_INT8_eltwise_8"
           ],
           "type": "Eltwise"
         },
@@ -1167,23 +1623,23 @@
             "use_bias": "True",
             "use_deep_kernels": "False"
           },
-          "id": 18,
+          "id": 26,
           "inputs": [
-            199,
-            227,
-            230
+            272,
+            310,
+            313
           ],
-          "macc": 1924,
+          "macc": 964,
           "mapping": "NODE_SW",
-          "name": "conv2d_6",
+          "name": "conv2d_11",
           "original_nodes": [
-            "6"
+            "11"
           ],
           "outputs": [
-            201
+            274
           ],
           "scratchs": [
-            248
+            337
           ],
           "subgraph_nodes": [],
           "sw_functions": [
@@ -1195,24 +1651,24 @@
           "attributes": {
             "operation": "mul"
           },
-          "id": 19,
+          "id": 27,
           "inputs": [
-            201,
-            217
+            274,
+            294
           ],
-          "macc": 80,
+          "macc": 40,
           "mapping": "NODE_SW",
-          "name": "eltwise_7",
+          "name": "eltwise_12",
           "original_nodes": [
-            "7"
+            "12"
           ],
           "outputs": [
-            203
+            276
           ],
           "scratchs": [],
           "subgraph_nodes": [],
           "sw_functions": [
-            "forward_lite_eltwise_integer_INT8_eltwise_7"
+            "forward_lite_eltwise_integer_INT8_eltwise_12"
           ],
           "type": "Eltwise"
         },
@@ -1220,24 +1676,24 @@
           "attributes": {
             "operation": "add"
           },
-          "id": 20,
+          "id": 28,
           "inputs": [
-            203,
-            219
+            276,
+            296
           ],
-          "macc": 80,
+          "macc": 40,
           "mapping": "NODE_SW",
-          "name": "eltwise_8",
+          "name": "eltwise_13",
           "original_nodes": [
-            "8"
+            "13"
           ],
           "outputs": [
-            205
+            278
           ],
           "scratchs": [],
           "subgraph_nodes": [],
           "sw_functions": [
-            "forward_lite_eltwise_integer_INT8_eltwise_8"
+            "forward_lite_eltwise_integer_INT8_eltwise_13"
           ],
           "type": "Eltwise"
         },
@@ -1245,26 +1701,26 @@
           "attributes": {
             "pool_function": "avg",
             "pool_pad": "{H: (0, 0), W: (0, 0)}",
-            "pool_size": "[20, 1]",
-            "pool_stride": "[20, 1]"
+            "pool_size": "[10, 1]",
+            "pool_stride": "[10, 1]"
           },
-          "id": 21,
+          "id": 29,
           "inputs": [
-            205
+            278
           ],
-          "macc": 80,
+          "macc": 40,
           "mapping": "NODE_SW",
-          "name": "pool_10",
+          "name": "pool_15",
           "original_nodes": [
-            "10"
+            "15"
           ],
           "outputs": [
-            207
+            280
           ],
           "scratchs": [],
           "subgraph_nodes": [],
           "sw_functions": [
-            "forward_lite_ap_integer_INT8_pool_10"
+            "forward_lite_ap_integer_INT8_pool_15"
           ],
           "type": "Pool"
         },
@@ -1273,27 +1729,27 @@
             "num_units": "4",
             "use_bias": "True"
           },
-          "id": 22,
+          "id": 30,
           "inputs": [
-            207,
-            233,
-            236
+            280,
+            316,
+            319
           ],
           "macc": 20,
           "mapping": "NODE_SW",
-          "name": "gemm_11",
+          "name": "gemm_16",
           "original_nodes": [
-            "11"
+            "16"
           ],
           "outputs": [
-            209
+            282
           ],
           "scratchs": [
-            254
+            343
           ],
           "subgraph_nodes": [],
           "sw_functions": [
-            "forward_lite_dense_integer_SSSA_ch_gemm_11"
+            "forward_lite_dense_integer_SSSA_ch_gemm_16"
           ],
           "type": "Dense"
         },
@@ -1303,23 +1759,23 @@
             "nonlinearity": "softmax",
             "orig_axis": "-1",
             "param_fmt": "(SIGNED, 32 bit, C Size: 32 bits)",
-            "params": "[1133069824, 19, -3968]"
+            "params": "[1334250752, 22, -496]"
           },
-          "id": 23,
+          "id": 31,
           "inputs": [
-            209
+            282
           ],
           "macc": 60,
           "mapping": "NODE_SW",
-          "name": "nl_12",
+          "name": "nl_17",
           "original_nodes": [
-            "12"
+            "17"
           ],
           "outputs": [
-            211
+            284
           ],
           "scratchs": [
-            260
+            349
           ],
           "subgraph_nodes": [],
           "sw_functions": [
@@ -1334,19 +1790,19 @@
           "data_format": {
             "quantizer": "UNIFORM",
             "scale": [
-              0.0684676542878151
+              0.09871260821819305
             ],
             "size": 8,
             "type": "SIGNED",
             "zero": [
-              16
+              -1
             ]
           },
-          "name": "serving_default_input_layer0",
+          "name": "serving_default_input_layer_140",
           "shape": [
             1,
-            20,
-            6
+            10,
+            3
           ],
           "shape_map": [
             "BATCH",
@@ -1369,7 +1825,7 @@
               -128
             ]
           },
-          "name": "nl_12",
+          "name": "nl_17",
           "shape": [
             1,
             4
@@ -1381,13 +1837,13 @@
         }
       ],
       "outputs": [
-        211
+        284
       ]
     }
   ],
   "json_schema_version": "2.0",
   "memory_footprint": {
-    "activations": 1028,
+    "activations": 1952,
     "io": [
       0,
       0
@@ -1398,7 +1854,7 @@
     "toolchain": null,
     "toolchain_flash": 0,
     "toolchain_ram": 0,
-    "weights": 344
+    "weights": 1272
   },
   "memory_pools": [
     {
@@ -1410,20 +1866,24 @@
         "throughput": "LOW"
       },
       "buffers": [
-        193,
-        195,
-        197,
-        199,
-        201,
-        203,
-        205,
-        207,
-        209,
-        211,
-        242,
-        248,
-        254,
-        260
+        260,
+        262,
+        264,
+        266,
+        268,
+        270,
+        272,
+        274,
+        276,
+        278,
+        280,
+        282,
+        284,
+        325,
+        331,
+        337,
+        343,
+        349
       ],
       "id": 0,
       "name": "heap_overlay_pool",
@@ -1432,7 +1892,7 @@
       "rights": "ACC_WRITE",
       "size_bytes": -1,
       "subpools": [],
-      "used_size_bytes": 1028,
+      "used_size_bytes": 1952,
       "user_allocated": false,
       "virtual": false
     },
@@ -1445,16 +1905,20 @@
         "throughput": "UNDEF"
       },
       "buffers": [
-        213,
-        215,
-        217,
-        219,
-        221,
-        224,
-        227,
-        230,
-        233,
-        236
+        286,
+        288,
+        290,
+        292,
+        294,
+        296,
+        298,
+        301,
+        304,
+        307,
+        310,
+        313,
+        316,
+        319
       ],
       "id": 1,
       "name": "weights_array",
@@ -1463,7 +1927,7 @@
       "rights": "ACC_READ",
       "size_bytes": -1,
       "subpools": [],
-      "used_size_bytes": 344,
+      "used_size_bytes": 1272,
       "user_allocated": false,
       "virtual": false
     }

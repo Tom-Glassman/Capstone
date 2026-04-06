@@ -48,7 +48,7 @@ typedef struct {
 } imu_sample_t;
 
 // 52Hz for 8 second rep max, takes 5kb max (assume it takes max for memory)
-#define BUFFER_SIZE 400
+#define BUFFER_SIZE 20
 static volatile imu_sample_t buffer[BUFFER_SIZE];
 static volatile uint16_t head = 0;
 static volatile uint16_t count = 0;
@@ -72,13 +72,13 @@ static volatile uint32_t tick = 0;
 // Normalization constants from training (preprocess.py config.json)
 // Channels: Ay, Az, dAy
 // TODO: replace with actual values from your best trained model's config.json
-static const float norm_mean[NUM_CHANNELS] = { -150.7497f, 18.2171f, -0.1577f };
-static const float norm_std[NUM_CHANNELS]  = { 188.0627f, 21.7067f, 81.2503f };
+static const float norm_mean[NUM_CHANNELS] = { -145.7886f, 19.6149f, 0.0693f };
+static const float norm_std[NUM_CHANNELS]  = { 190.5736f, 21.0947f, 80.4534f };
 
 // Quantization parameters from export.py output / network.h
 // TODO: replace with actual values from your exported model
-#define INPUT_SCALE      0.0684676543f
-#define INPUT_ZERO_POINT 16
+#define INPUT_SCALE      0.09871261f
+#define INPUT_ZERO_POINT (-1)
 
 // ─── ST Edge AI network context and buffers ─────────────────────────────────
 static _stai_network_context _net_ctx;
@@ -280,6 +280,11 @@ void __attribute__ ((signal)) algo_01_init(void)
 
 void __attribute__ ((signal)) algo_01(void)
 {
+	// Debug: prove algo_01 is being called (DOUT_07 should increment)
+	static uint16_t algo1_calls = 0;
+	algo1_calls++;
+	cast_uint16_t(ISPU_DOUT_07) = algo1_calls;
+
 	// Only run inference every INFERENCE_STRIDE ticks
 	stride_counter++;
 	if (stride_counter < INFERENCE_STRIDE) return;
@@ -346,6 +351,7 @@ void __attribute__ ((signal)) algo_01(void)
 	// ── Always write current state ──
 	cast_uint16_t(ISPU_DOUT_08) = current_phase;
 	cast_uint16_t(ISPU_DOUT_09) = rep_count;
+	cast_uint16_t(ISPU_DOUT_15) = predicted;  // raw CNN prediction (debug)
 }
 
 int main(void)

@@ -2,7 +2,7 @@
   ******************************************************************************
   * @file    network.h
   * @author  AST Embedded Analytics Research Platform
-  * @date    2026-04-02T17:00:06-0400
+  * @date    2026-04-05T22:11:26-0400
   * @brief   ST.AI Tool Automatic Code Generator for Embedded NN computing
   ******************************************************************************
   * @attention
@@ -24,11 +24,11 @@
 /*****************************************************************************/
 /*  Original model name and signature  */
 #define STAI_NETWORK_ORIGIN_MODEL_NAME         "bench_cnn_int8"
-#define STAI_NETWORK_ORIGIN_MODEL_SIGNATURE    "0x468b5b4daa55d0cc34515c08593de0ef"
+#define STAI_NETWORK_ORIGIN_MODEL_SIGNATURE    "0x3b99f85d54c25dae4a7c437a28a6531f"
 
 /*  Generated model name and signature  */
 #define STAI_NETWORK_MODEL_NAME                "network"
-#define STAI_NETWORK_MODEL_SIGNATURE           (0x8912d9e641389c7f)
+#define STAI_NETWORK_MODEL_SIGNATURE           (0x30e335266d065d47)
 
 
 /*****************************************************************************/
@@ -40,14 +40,14 @@
 #define STAI_NETWORK_FLAGS               (STAI_FLAG_INPUTS|STAI_FLAG_OUTPUTS|STAI_FLAG_WEIGHTS)
 
 /*  Macro to declare number of network C nodes generated  */
-#define STAI_NETWORK_NODES_NUM           (9)
+#define STAI_NETWORK_NODES_NUM           (12)
 
 /*  Macro to declare number macc for generated network model  */
-#define STAI_NETWORK_MACC_NUM            (5452)
+#define STAI_NETWORK_MACC_NUM            (11428)
 
 /*  Macros to declare input buffers characteristics  */
 #define STAI_NETWORK_IN_NUM              (1)
-#define STAI_NETWORK_IN_SIZE_BYTES       (124)
+#define STAI_NETWORK_IN_SIZE_BYTES       (36)
 
 #define STAI_NETWORK_IN_ALIGNMENTS \
   { 4}
@@ -56,23 +56,23 @@
 #define STAI_NETWORK_IN_FORMATS \
   { STAI_FORMAT_S8}
 #define STAI_NETWORK_IN_SIZES \
-  {120}
+  {30}
 #define STAI_NETWORK_IN_SIZES_BYTES \
-  {120}
+  {30}
 
 #define STAI_NETWORK_IN_1_ALIGNMENT   4
 #define STAI_NETWORK_IN_1_NAME        (NULL)
 #define STAI_NETWORK_IN_1_FLAGS       (STAI_FLAG_INPUTS|STAI_FLAG_PREALLOCATED|STAI_FLAG_CHANNEL_LAST|STAI_FLAG_HAS_BATCH)
 #define STAI_NETWORK_IN_1_FORMAT      (STAI_FORMAT_S8)
-#define STAI_NETWORK_IN_1_SHAPE       {1,20,6}
+#define STAI_NETWORK_IN_1_SHAPE       {1,10,3}
 #define STAI_NETWORK_IN_1_BATCH       (1)
-#define STAI_NETWORK_IN_1_HEIGHT      (20)
-#define STAI_NETWORK_IN_1_CHANNEL     (6)
+#define STAI_NETWORK_IN_1_HEIGHT      (10)
+#define STAI_NETWORK_IN_1_CHANNEL     (3)
 #define STAI_NETWORK_IN_1_RANK        (2)
-#define STAI_NETWORK_IN_1_SIZE        (120)
-#define STAI_NETWORK_IN_1_SIZE_BYTES  (120)
-#define STAI_NETWORK_IN_1_SCALE       (0.0684676542878151f)
-#define STAI_NETWORK_IN_1_ZERO_POINT  (16)
+#define STAI_NETWORK_IN_1_SIZE        (30)
+#define STAI_NETWORK_IN_1_SIZE_BYTES  (30)
+#define STAI_NETWORK_IN_1_SCALE       (0.09871260821819305f)
+#define STAI_NETWORK_IN_1_ZERO_POINT  (-1)
 
 /*****************************************************************************/
 /*  Macros to declare output buffers characteristics  */
@@ -104,31 +104,31 @@
 
 /*****************************************************************************/
 /*  Macros to declare activations buffers characteristics  */
-#define STAI_NETWORK_ACTIVATIONS_SIZE              (1028)
-#define STAI_NETWORK_ACTIVATIONS_SIZE_BYTES        (1028)
+#define STAI_NETWORK_ACTIVATIONS_SIZE              (1952)
+#define STAI_NETWORK_ACTIVATIONS_SIZE_BYTES        (1952)
 #define STAI_NETWORK_ACTIVATIONS_ALIGNMENTS \
   { 4}
 #define STAI_NETWORK_ACTIVATIONS_SIZES \
-  { 1028}
+  { 1952}
 #define STAI_NETWORK_ACTIVATIONS_NUM               (1)
 
 #define STAI_NETWORK_ACTIVATION_1_FLAGS      (STAI_FLAG_ACTIVATIONS)
-#define STAI_NETWORK_ACTIVATION_1_SIZE       (1028)
-#define STAI_NETWORK_ACTIVATION_1_SIZE_BYTES (1028)
+#define STAI_NETWORK_ACTIVATION_1_SIZE       (1952)
+#define STAI_NETWORK_ACTIVATION_1_SIZE_BYTES (1952)
 #define STAI_NETWORK_ACTIVATION_1_ALIGNMENT  4
 /*  Macros to declare weights buffers characteristics  */
 
 #define STAI_NETWORK_WEIGHTS_NUM                  (1)
-#define STAI_NETWORK_WEIGHTS_SIZE                  (344)
-#define STAI_NETWORK_WEIGHTS_SIZE_BYTES            (344)
+#define STAI_NETWORK_WEIGHTS_SIZE                  (1272)
+#define STAI_NETWORK_WEIGHTS_SIZE_BYTES            (1272)
 #define STAI_NETWORK_WEIGHTS_ALIGNMENTS \
   { 4}
 #define STAI_NETWORK_WEIGHTS_SIZES \
-  { 344}
+  { 1272}
 #define STAI_NETWORK_WEIGHTS_NUM        (1)
 #define STAI_NETWORK_WEIGHT_1_FLAGS       ((STAI_FLAG_PREALLOCATED))
-#define STAI_NETWORK_WEIGHT_1_SIZE        (344)
-#define STAI_NETWORK_WEIGHT_1_SIZE_BYTES  (344)
+#define STAI_NETWORK_WEIGHT_1_SIZE        (1272)
+#define STAI_NETWORK_WEIGHT_1_SIZE_BYTES  (1272)
 
 
 /*****************************************************************************/
