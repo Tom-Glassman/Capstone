@@ -8,6 +8,16 @@ class SessionCreate(BaseModel):
     emg_signals: Optional[dict] = None
 
 
+class SessionOutSlim(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    user_id: int
+    timestamp: datetime
+    barbell_motion: Optional[dict] = None
+    emg_signals: Optional[dict] = None
+
+
 class SessionOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -77,7 +87,7 @@ class UserOut(BaseModel):
     sex: Optional[str] = None
     profile_image_url: Optional[str] = None
     friends: List[FriendOut] = []
-    sessions: List[SessionOut] = []
+    sessions: List[SessionOutSlim] = []
 
 
 # Auth Schemas

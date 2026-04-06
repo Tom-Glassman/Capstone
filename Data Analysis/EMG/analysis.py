@@ -1,6 +1,7 @@
 import numpy as np
+import matplotlib
+matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-import matplotlib.gridspec as gridspec
 from scipy.signal import find_peaks
 import requests
 import os
@@ -21,12 +22,10 @@ os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 def load_from_session(session: dict):
     import pandas as pd
-
     emg     = session.get("emg_signals", {})
     max_len = max((len(v) for v in emg.values()), default=0)
     if max_len == 0:
         return pd.DataFrame()
-
     time_s = np.arange(max_len) / SAMPLE_RATE
     rows = {
         "time_s":  time_s,
@@ -37,7 +36,6 @@ def load_from_session(session: dict):
         "emg_ch4": np.array(emg.get("ch5", [0] * max_len), dtype=float),
         "emg_ch5": np.array(emg.get("ch6", [0] * max_len), dtype=float),
     }
-    import pandas as pd
     return pd.DataFrame(rows)
 
 
@@ -69,24 +67,28 @@ def detect_rep_peaks(envelope, min_dist=int(0.8 * SAMPLE_RATE)):
     return peaks
 
 
+def fig_to_b64(fig) -> str:
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png", dpi=150, bbox_inches="tight")
+    plt.close(fig)
+    buf.seek(0)
+    return base64.b64encode(buf.read()).decode("utf-8")
+
+
 # ---- Analysis + Plot ----
 
 def analyze_and_push(session: dict, headers: dict,
                      t_start: float = None, t_end: float = None,
                      channel: str = "emg_ch0"):
-    """
-    Run analysis, generate plot, encode as base64,
-    and push back to the same session on the backend.
-    """
     df      = load_from_session(session)
     barbell = load_barbell(session)
     label   = f"session-{session.get('id', '?')}"
+    exercise = barbell["exercise"]
 
     if df.empty:
         print(f"{label}: No EMG data, skipping")
         return
 
-    # trim to time window
     if t_start is not None:
         df = df[df["time_s"] >= t_start]
     if t_end is not None:
@@ -124,80 +126,70 @@ def analyze_and_push(session: dict, headers: dict,
         x_fit     = np.array([t[peaks[0]], t[peaks[-1]]])
         y_fit     = np.array([env[peaks[0]], env[peaks[-1]]])
         slope     = y_fit[-1] - y_fit[0]
-        fit_label = f"Δ amplitude: {slope:+.1f}  ({y_fit[0]:.1f} → {y_fit[-1]:.1f})"
+        fit_label = f"Delta amplitude: {slope:+.1f}  ({y_fit[0]:.1f} -> {y_fit[-1]:.1f})"
     else:
         x_fit, y_fit, fit_label = None, None, "Not enough reps for fit"
 
-# --- encode each subplot as separate base64 ---
+    # row 1 — raw EMG signal
+    fig1 = plt.figure(figsize=(14, 4))
+    ax1  = fig1.add_subplot(1, 1, 1)
+    ax1.plot(t, sig, lw=0.4, color="tomato", alpha=0.8)
+    ax1.set_title(f"EMG Signal ({channel})  |  {label}  |  {exercise}")
+    ax1.set_ylabel("Amplitude (int32)")
+    ax1.grid(True, alpha=0.3)
+    chart_emg = fig_to_b64(fig1)
 
-def fig_to_b64(fig) -> str:
-    buf = io.BytesIO()
-    fig.savefig(buf, format="png", dpi=150)
-    plt.close(fig)
-    buf.seek(0)
-    return base64.b64encode(buf.read()).decode("utf-8")
+    # row 2 — RMS envelope + rep peaks + fatigue trend
+    fig2 = plt.figure(figsize=(14, 4))
+    ax2  = fig2.add_subplot(1, 1, 1)
+    ax2.plot(t, env, lw=1, color="steelblue", label="RMS envelope")
+    if len(peaks):
+        ax2.plot(t[peaks], env[peaks], "o", color="orange",
+                 markersize=5, label=f"{len(peaks)} reps detected")
+    if x_fit is not None:
+        ax2.plot(x_fit, y_fit, "--", color="black", lw=1.5, label=fit_label)
+    ax2.set_title("RMS Envelope + Rep Peaks + Fatigue Trend")
+    ax2.set_ylabel("RMS")
+    ax2.legend(fontsize=8, loc="upper right")
+    ax2.grid(True, alpha=0.3)
+    chart_rms = fig_to_b64(fig2)
 
+    # row 3 — per-rep variance
+    fig3 = plt.figure(figsize=(14, 4))
+    ax3  = fig3.add_subplot(1, 1, 1)
+    if len(rep_var) >= 2:
+        ax3.bar(rep_t, rep_var, width=0.8, color="gray", alpha=0.6, label="Per-rep variance")
+        coeffs    = np.polyfit(rep_t, rep_var, 1)
+        fit_line  = np.polyval(coeffs, rep_t)
+        delta_var = fit_line[-1] - fit_line[0]
+        ax3.plot(rep_t, fit_line, "--", color="purple", lw=1.5,
+                 label=f"Trend  D{delta_var:+.0f}")
+    else:
+        ax3.text(0.5, 0.5, "Not enough reps", ha="center", transform=ax3.transAxes)
+    ax3.set_title("Per-Rep Signal Variance (instability proxy)")
+    ax3.set_xlabel("Time (s)")
+    ax3.set_ylabel("Variance")
+    ax3.legend(fontsize=8, loc="upper left")
+    ax3.grid(True, alpha=0.3)
+    chart_variance = fig_to_b64(fig3)
 
-# row 1 — raw EMG signal
-fig1 = plt.figure(figsize=(14, 4))
-ax1  = fig1.add_subplot(1, 1, 1)
-ax1.plot(t, sig, lw=0.4, color="tomato", alpha=0.8)
-ax1.set_title(f"EMG Signal ({channel})  |  {label}  |  {exercise}")
-ax1.set_ylabel("Amplitude (int32)")
-ax1.grid(True, alpha=0.3)
-chart_emg = fig_to_b64(fig1)
+    push_analysis(
+        session_id=session["id"],
+        results={
+            "chart_emg_b64":      chart_emg,
+            "chart_rms_b64":      chart_rms,
+            "chart_variance_b64": chart_variance
+        },
+        headers=headers
+    )
 
-# row 2 — RMS envelope + rep peaks + fatigue trend
-fig2 = plt.figure(figsize=(14, 4))
-ax2  = fig2.add_subplot(1, 1, 1)
-ax2.plot(t, env, lw=1, color="steelblue", label="RMS envelope")
-if len(peaks):
-    ax2.plot(t[peaks], env[peaks], "o", color="orange",
-             markersize=5, label=f"{len(peaks)} reps detected")
-if x_fit is not None:
-    ax2.plot(x_fit, y_fit, "--", color="black", lw=1.5, label=fit_label)
-ax2.set_title("RMS Envelope + Rep Peaks + Fatigue Trend")
-ax2.set_ylabel("RMS")
-ax2.legend(fontsize=8, loc="upper right")
-ax2.grid(True, alpha=0.3)
-chart_rms = fig_to_b64(fig2)
-
-# row 3 — per-rep variance
-fig3 = plt.figure(figsize=(14, 4))
-ax3  = fig3.add_subplot(1, 1, 1)
-if len(rep_var) >= 2:
-    ax3.bar(rep_t, rep_var, width=0.8, color="gray", alpha=0.6, label="Per-rep variance")
-    coeffs    = np.polyfit(rep_t, rep_var, 1)
-    fit_line  = np.polyval(coeffs, rep_t)
-    delta_var = fit_line[-1] - fit_line[0]
-    ax3.plot(rep_t, fit_line, "--", color="purple", lw=1.5,
-             label=f"Trend  Δ{delta_var:+.0f}")
-else:
-    ax3.text(0.5, 0.5, "Not enough reps", ha="center", transform=ax3.transAxes)
-ax3.set_title("Per-Rep Signal Variance (instability proxy)")
-ax3.set_xlabel("Time (s)")
-ax3.set_ylabel("Variance")
-ax3.legend(fontsize=8, loc="upper left")
-ax3.grid(True, alpha=0.3)
-chart_variance = fig_to_b64(fig3)
-
-# --- push all three to backend ---
-push_analysis(
-    session_id=session["id"],
-    results={
-        "chart_emg_b64":      chart_emg,
-        "chart_rms_b64":      chart_rms,
-        "chart_variance_b64": chart_variance
-    },
-    headers=headers
-)
 
 # ---- Backend Calls ----
 
-def login(username: str, password: str) -> dict:
+def login(username: str, email: str, password: str) -> dict:
     res = requests.post(
         f"{BASE_URL}/auth/token",
-        json={"username": username, "password": password}
+        json={"username": username, "email": email, "password": password}
     )
     if not res.ok:
         raise Exception(f"Login failed: {res.text}")
@@ -220,7 +212,6 @@ def get_session(session_id: int, headers: dict) -> dict:
 
 
 def push_analysis(session_id: int, results: dict, headers: dict) -> dict:
-    """Push analysis results back to the same session on the backend."""
     res = requests.patch(
         f"{BASE_URL}/api/sessions/{session_id}",
         json={"analysis_results": results},
@@ -236,16 +227,16 @@ def push_analysis(session_id: int, results: dict, headers: dict) -> dict:
 
 if __name__ == "__main__":
     username = input("Username: ")
+    email    = input("Email: ")
     password = getpass.getpass("Password: ")
-    headers  = login(username, password)
+    headers  = login(username, email, password)
 
     sessions = get_sessions(headers)
     if not sessions:
         print("No sessions found")
     else:
         for s in sessions:
-            analyze_and_push(
-                session=s,
-                headers=headers,
-                channel="emg_ch0"
-            )
+            if s.get("analysis_results") is None:
+                analyze_and_push(session=s, headers=headers, channel="emg_ch0")
+            else:
+                print(f"session-{s['id']}: already analysed, skipping")
